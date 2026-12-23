@@ -1,7 +1,5 @@
-# Before publication the history was rewritten to remove personal and tool metadata (the author's e-mail address,
-# a local configuration file, commit-message trailers); code, data and results are unchanged. Provenance written
-# before that (results/test_looks.jsonl, the environment blocks of the results files, METHODS.md) names the
-# original commits. Each line: original commit, published commit, subject.
+# Commit hashes in results/test_looks.jsonl and in the results files predate publication, when the history was
+# rewritten without changing code, data or results. Each line: original commit, published commit, subject.
 2c8c1dc8f959b1f8b1c184473d3cbd15242c18f8 b1548187887ad576a0a4a7878af610185ba71d88 Causal decoding of finger flexion from human ECoG
 3dd2a910c46ace0f49adaa1453cd1793baaf9cb4 5f84d16f40172dae0f0e95c1afd34d45bf5378c3 Add FingerFlex and a POSSM-style decoder
 51912a8da3bf46708aca1ad65c8e3ac23d9245a4 2bb5b228fccf0ed0ac2efd3273123a79cb37a9ba Add the calibration-curve study (test r against minutes of training data)
