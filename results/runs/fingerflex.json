@@ -458,16 +458,5 @@
   },
   "val_score": 0.4843489470779172,
   "score": 0.3940775817900047,
-  "sd": 0.011789054894288283,
-  "parts": [
-    "fingerflex__s1_seed0.json",
-    "fingerflex__s1_seed1.json",
-    "fingerflex__s1_seed2.json",
-    "fingerflex__s2_seed0.json",
-    "fingerflex__s2_seed1.json",
-    "fingerflex__s2_seed2.json",
-    "fingerflex__s3_seed0.json",
-    "fingerflex__s3_seed1.json",
-    "fingerflex__s3_seed2.json"
-  ]
+  "sd": 0.011789054894288283
 }

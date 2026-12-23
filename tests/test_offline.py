@@ -1,21 +1,14 @@
-"""Offline replicas, offline features and the Kalman variants: they run, keep their shapes, and the offline
-pieces really do use the future (which is why they cannot run live)."""
+"""The offline replicas and features, which must use the future, and the Kalman variants."""
 
 from dataclasses import replace
 
 import numpy as np
 
 from ecogdecode.config import DEFAULT_FEATURES
+from ecogdecode.evaluation import to_sample_rate, upsample_linear
 from ecogdecode.features import extract_features
-from ecogdecode.models import DiscriminativeKalmanDecoder, LaggedKalmanDecoder, LaggedRidge
-from ecogdecode.offline import (
-    LiangBougrainOffline,
-    flamary_states,
-    run_flamary_offline,
-    run_liang_offline,
-    upsample_hold,
-    upsample_linear,
-)
+from ecogdecode.models import DiscriminativeKalmanDecoder, LaggedKalmanDecoder, LaggedRidge, finger_states
+from ecogdecode.offline import LiangBougrainOffline, movement_periods, run_flamary_offline, run_liang_offline
 
 
 def _toy(n_train=20000, n_test=8000, channels=4, seed=0):
@@ -54,14 +47,14 @@ def test_replicas_run_on_toy_data():
     for kwargs in ({}, {"causal": True}, {"intercept": True}):
         out = run_liang_offline(tr_x, tr_y, te_x, **kwargs)
         assert out["pred_1khz"].shape == te_y.shape and np.isfinite(out["pred_1khz"]).all()
-    out = run_flamary_offline(tr_x, tr_y, te_x, log=lambda m: None)
+    out = run_flamary_offline(tr_x, tr_y, te_x)
     assert out["pred_1khz"].shape == te_y.shape and np.isfinite(out["pred_1khz"]).all()
 
 
 def test_upsampling_hold_is_causal_and_linear_is_not():
     values = np.array([[0.0], [1.0]])
     times = np.array([0, 40])
-    hold, lin = upsample_hold(values, times, 80), upsample_linear(values, times, 80)
+    hold, lin = to_sample_rate(values, times, 80), upsample_linear(values, times, 80)
     assert hold[20, 0] == 0.0  # only past predictions
     assert 0 < lin[20, 0] < 1  # already moving towards the next prediction
 
@@ -71,7 +64,7 @@ def test_movement_periods_fill_short_gaps_only():
     y[100:120, 1] = 1.0
     y[150:170, 1] = 1.0  # same finger again after a 30-sample gap
     y[600:620, 2] = 1.0
-    states = flamary_states(y, slice(0, 1000), fill_gaps=True, max_gap=50)
+    states = movement_periods(finger_states(y, slice(0, 1000)), max_gap=50)
     assert (states[100:170] == 2).all() and (states[300:500] == 0).all()
 
 

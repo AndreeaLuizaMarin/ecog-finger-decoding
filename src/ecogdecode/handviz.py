@@ -1,21 +1,16 @@
-"""Display helpers for the animations: a shaded 3-D hand driven by five flexion values, and the display scaling.
+"""Drawing for the videos: a shaded 3-D hand moved by five flexion values, scrolling traces, and their scaling.
 
-The hand is a simple kinematic model (palm towards the viewer; each finger a chain of three tapered segments; the
-thumb swings across the palm as it flexes), projected with weak perspective, lit by one light and drawn back to
-front. Silhouettes are unions of the segments (shapely), so joints are smooth and fingers emerge from the palm
-without a seam.
-
-Display scaling (``display_flexion``) is for drawing only; every score is computed on the raw glove and the raw
-decoder output.
+The hand is a kinematic model. Each finger is a chain of three tapered segments and the thumb swings across the palm.
+The segments are projected in weak perspective, lit by one light and drawn from back to front.
 """
 
 from __future__ import annotations
 
 import logging
+from typing import NamedTuple
 
-import matplotlib.pyplot as plt
+import matplotlib
 import numpy as np
-from matplotlib import font_manager
 from matplotlib.colors import to_rgb
 from matplotlib.lines import Line2D
 from matplotlib.patches import PathPatch, Polygon
@@ -26,20 +21,29 @@ from shapely.geometry import MultiPoint, Point
 from shapely.geometry import Polygon as SPolygon
 from shapely.ops import unary_union
 
+from .data import FINGERS, SCORED_FINGERS
+
+
+class Look(NamedTuple):
+    """Colours of one hand and its trace."""
+
+    fill: str
+    edge: str
+    highlight: str
+    trace: str
+
+
 STEP_S = 0.04
-FINGERS = tuple(f.capitalize() for f in ("thumb", "index", "middle", "ring", "little"))
+HAND_YLIM = (-1.45, 3.2)
 BG, PANEL, TEXT, MUTED, GRID = "#0f1115", "#161a21", "#ecebe6", "#9a988f", "#2a2f39"
-REC, REC_EDGE, REC_HI = "#d6cdbf", "#5f574c", "#f7f2ea"
-DEC, DEC_EDGE, DEC_HI = "#3f8be6", "#123769", "#b9d6fa"
-REC_TRACE, DEC_TRACE = "#cfc9be", "#5aa0ee"
+RECORDED = Look("#d6cdbf", "#5f574c", "#f7f2ea", "#cfc9be")
+LIVE = Look("#3f8be6", "#123769", "#b9d6fa", "#5aa0ee")
+OFFLINE = Look("#e39a35", "#6e420a", "#f9ddb3", "#f0ad55")
 
-LIVE, LIVE_EDGE, LIVE_HI, LIVE_TRACE = DEC, DEC_EDGE, DEC_HI, DEC_TRACE
-OFF, OFF_EDGE, OFF_HI, OFF_TRACE = "#e39a35", "#6e420a", "#f9ddb3", "#f0ad55"
-
-_FONT = "Inter" if any(f.name == "Inter" for f in font_manager.fontManager.ttflist) else "DejaVu Sans"
-plt.rcParams.update(
+matplotlib.rcParams.update(
     {
-        "font.family": _FONT,
+        "font.family": "sans-serif",
+        "font.sans-serif": ["Inter", "DejaVu Sans"],
         "text.color": TEXT,
         "axes.labelcolor": MUTED,
         "xtick.color": MUTED,
@@ -47,13 +51,12 @@ plt.rcParams.update(
         "axes.edgecolor": GRID,
     }
 )
-# hand axes keep their y-limits and let matplotlib widen x for an equal aspect; that is intended, so no log message
+# the hand axes let matplotlib widen x for an equal aspect, which it would log on every frame
 logging.getLogger("matplotlib.axes._base").setLevel(logging.ERROR)
 
 
-# ----------------------------------------------------------------------------- display scaling
 def rest_baseline(x: np.ndarray, window_s: float, causal: bool, q: float = 10.0) -> np.ndarray:
-    """Running low percentile per column: the resting level. Causal = trailing window (past samples only)."""
+    """The resting level of each column: a running low percentile, over past samples only if ``causal``."""
     n, w = len(x), max(1, int(round(window_s / STEP_S)))
     out = np.empty(x.shape, dtype=float)
     for t in range(n):
@@ -65,13 +68,11 @@ def rest_baseline(x: np.ndarray, window_s: float, causal: bool, q: float = 10.0)
 def display_flexion(
     recorded: np.ndarray, decoded: tuple[np.ndarray, ...] = (), rec_window_s: float = 8.0, dec_window_s: float = 20.0
 ) -> list[np.ndarray]:
-    """Flexion in display units per finger: 0 = rest, 1 = a full recorded flexion (99th percentile).
+    """Flexion per finger scaled so that 0 is rest and 1 a full recorded flexion (99th percentile).
 
-    The glove's resting reading wanders slowly (in patient 3 the middle finger's rest level moves by about half its
-    flexion range over the test segment), so the recorded trace has its own resting level removed: a running 10th
-    percentile over a centred 8 s window, smoothed over 2 s. The decoders' resting outputs drift less, so each decoded
-    trace has its resting level removed with a trailing (causal) 20 s window, which a live display could also do.
-    Decoded traces share the recorded trace's scale, so a decoder that under-shoots is drawn under-shooting.
+    The resting level of the glove drifts slowly, by up to half the flexion range, so each trace has its own removed:
+    over a centred window for the glove and a trailing one for the decoders, as a live display could do. Decoded traces
+    keep the glove's scale, so a decoder that undershoots is drawn undershooting.
     """
     base = rest_baseline(recorded, rec_window_s, causal=False)
     k = int(round(2.0 / STEP_S))
@@ -82,9 +83,8 @@ def display_flexion(
     return [rec / scale] + [(d - rest_baseline(d, dec_window_s, causal=True)) / scale for d in decoded]
 
 
-# ----------------------------------------------------------------------------- 3-D hand model
 def rot(axis: np.ndarray, angle: float) -> np.ndarray:
-    """Rotation matrix about a unit axis (Rodrigues)."""
+    """Rotation matrix about an axis."""
     axis = axis / np.linalg.norm(axis)
     k = np.array([[0, -axis[2], axis[1]], [axis[2], 0, -axis[0]], [-axis[1], axis[0], 0]])
     return np.eye(3) + np.sin(angle) * k + (1 - np.cos(angle)) * k @ k
@@ -95,7 +95,7 @@ def _unit(v) -> np.ndarray:
     return v / np.linalg.norm(v)
 
 
-# palm towards the viewer: x across the palm (thumb side negative), y along the fingers, z towards the viewer
+# Hand coordinates: x across the palm (thumb side negative), y along the fingers, z towards the viewer.
 X_AXIS, Z_AXIS = np.array([1.0, 0, 0]), np.array([0, 0, 1.0])
 FINGER_MCP = {1: (-0.675, 0.97), 2: (-0.225, 1.03), 3: (0.225, 0.98), 4: (0.64, 0.84)}
 FINGER_LEN = {1: (0.80, 0.48, 0.30), 2: (0.88, 0.55, 0.33), 3: (0.83, 0.52, 0.32), 4: (0.64, 0.38, 0.26)}
@@ -104,23 +104,23 @@ FINGER_RAD = {
     2: (0.232, 0.208, 0.188, 0.163),
     3: (0.22, 0.198, 0.179, 0.155),
     4: (0.19, 0.171, 0.155, 0.136),
-}  # at MCP, PIP, DIP, tip
+}  # radius at each joint and at the tip
 FINGER_SPLAY = {1: -6.0, 2: -1.0, 3: 4.0, 4: 10.0}  # degrees, relaxed with flexion
 JOINT_MAX = (80.0, 100.0, 65.0)  # MCP, PIP, DIP at full flexion, degrees
 THUMB_CMC = np.array([-0.44, -0.82, 0.06])
 THUMB_LEN = (0.92, 0.6, 0.44)
-THUMB_RAD = (0.39, 0.262, 0.235, 0.2)  # thenar mass at the CMC, then MCP, IP, tip
+THUMB_RAD = (0.39, 0.262, 0.235, 0.2)
 CAMERA = rot(X_AXIS, np.deg2rad(14)) @ rot(np.array([0, 1.0, 0]), np.deg2rad(-20))
-LIGHT = _unit([-0.45, 0.6, 0.66])  # in camera coordinates: upper left, in front
+LIGHT = _unit([-0.45, 0.6, 0.66])  # from the upper left, in camera coordinates
 
 
 def chains(flex: np.ndarray) -> list[dict]:
-    """Joint positions, joint radii and per-segment palmar normals of thumb and fingers (hand coordinates)."""
+    """Joint positions, radii and the palm-side normal of each segment, for the thumb and each finger."""
     out = []
     f = float(flex[0])
-    opp = rot(_unit([0.0, 0.2, 1.0]), np.deg2rad(-40 * f))  # the thumb swings across the palm...
+    opp = rot(_unit([0.0, 0.2, 1.0]), np.deg2rad(-40 * f))  # the thumb swings across the palm
     d = opp @ _unit([-0.62, 0.74, 0.26])
-    bend = opp @ _unit([0.0, -0.05, 1.0])  # ...and its joints curl it towards the fingers
+    bend = opp @ _unit([0.0, -0.05, 1.0])  # and its joints curl it towards the fingers
     pts, normals = [THUMB_CMC.copy()], []
     for length, ang in zip(THUMB_LEN, (0.0, 8 + 40 * f, 8 + 25 * f)):
         d = rot(bend, np.deg2rad(-ang)) @ d
@@ -140,7 +140,7 @@ def chains(flex: np.ndarray) -> list[dict]:
 
 
 def project(p: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Weak perspective: screen xy, depth (towards the viewer) and scale for points of shape (..., 3)."""
+    """Screen position, depth and scale of points (..., 3) in weak perspective."""
     c = np.asarray(p) @ CAMERA.T
     scale = 7.0 / (7.0 - c[..., 2])
     return c[..., :2] * scale[..., None], c[..., 2], scale
@@ -172,7 +172,7 @@ def _flat(xy: np.ndarray) -> np.ndarray:
     return project(np.c_[xy, np.zeros(len(xy))])[0]
 
 
-# static parts, already projected: palm, forearm, palm creases
+# Fixed parts of the hand, already projected.
 PALM = SPolygon(
     _flat(
         _smooth_closed(
@@ -198,17 +198,17 @@ FOREARM = SPolygon(_flat(np.array([(-0.7, -1.12), (-0.8, -3.6), (0.84, -3.6), (0
 PALM_LINES = [
     _flat(_smooth_open(c))
     for c in (
-        [(0.93, 0.42), (0.55, 0.5), (0.15, 0.6), (-0.32, 0.76)],  # distal transverse crease
-        [(-0.9, 0.5), (-0.45, 0.36), (0.05, 0.2), (0.55, 0.02)],  # proximal transverse crease
-        [(-0.88, 0.47), (-0.52, 0.16), (-0.33, -0.3), (-0.26, -0.78), (-0.14, -1.12)],  # thenar crease
+        [(0.93, 0.42), (0.55, 0.5), (0.15, 0.6), (-0.32, 0.76)],
+        [(-0.9, 0.5), (-0.45, 0.36), (0.05, 0.2), (0.55, 0.02)],
+        [(-0.88, 0.47), (-0.52, 0.16), (-0.33, -0.3), (-0.26, -0.78), (-0.14, -1.12)],
         [(-0.42, -1.27), (0.0, -1.31), (0.44, -1.22)],
     )
-]  # wrist crease
+]
 
 
-def tone(fill: str, edge: str, hi: str, b: float) -> tuple:
-    """Shade from dark (b = 0) through the fill colour (b = 0.65) to the highlight colour (b = 1)."""
-    f, e, h = (np.array(to_rgb(c)) for c in (fill, edge, hi))
+def tone(look: Look, b: float) -> tuple:
+    """Shade from the edge colour (b = 0) through the fill (0.65) to the highlight (1)."""
+    f, e, h = (np.array(to_rgb(c)) for c in (look.fill, look.edge, look.highlight))
     c = e + (f - e) * (0.35 + 0.65 * b / 0.65) if b < 0.65 else f + (h - f) * 0.55 * (b - 0.65) / 0.35
     return tuple(np.clip(c, 0, 1))
 
@@ -217,19 +217,19 @@ _PALM_LIGHT = float((CAMERA @ Z_AXIS) @ LIGHT)
 
 
 def brightness(normal_hand: np.ndarray) -> tuple[float, float]:
-    """Brightness of the visible face (0.65 = as lit as the palm) and how much the palm side faces the viewer."""
+    """Brightness of the visible side (0.65 is as lit as the palm), and how much the palm side faces the viewer."""
     n = CAMERA @ normal_hand
     facing = float(n[2])
     n_vis = n if facing >= 0 else -n
 
     def lit(c):
-        return 0.4 + 0.6 * max(0.0, c)  # ambient + diffuse
+        return 0.4 + 0.6 * max(0.0, c)
 
     return float(np.clip(0.65 * lit(n_vis @ LIGHT) / lit(_PALM_LIGHT), 0.0, 1.0)), facing
 
 
 def fade_bottom(ax, y_solid: float, y_clear: float, color: str = BG) -> None:
-    """Fade the lower part of an axes into the background (the forearm leaves the picture gently)."""
+    """Fade the lower part of an axes into the background."""
     rgba = np.zeros((64, 1, 4))
     rgba[..., :3] = to_rgb(color)
     rgba[:, 0, 3] = np.linspace(1, 0, 64)
@@ -253,7 +253,7 @@ def fade_bottom(ax, y_solid: float, y_clear: float, color: str = BG) -> None:
 
 
 def _lines_xy(geom) -> np.ndarray:
-    """Coordinates of a (multi)line geometry, joined with NaN breaks for one Line2D."""
+    """Coordinates of a line geometry as one array, with NaN between its parts."""
     if geom.is_empty:
         return np.empty((0, 2))
     parts = getattr(geom, "geoms", [geom])
@@ -279,7 +279,7 @@ def _poly_path(geom) -> Path:
 
 
 class HandGeometry:
-    """Projected 2-D geometry of one pose."""
+    """The projected shapes of one pose."""
 
     def __init__(self, flex: np.ndarray):
         flex = np.clip(np.asarray(flex, dtype=float), 0.0, 1.05)
@@ -287,9 +287,9 @@ class HandGeometry:
         th = self.chains[0]
         (p0, p1), _, (s0, s1) = project(th["pts"][:2])
         self.palm = unary_union([PALM, FOREARM, capsule(p0, p1, th["rad"][0] * s0, th["rad"][1] * s1)])
-        self.digits = []  # per digit: segments [(pa, pb, ra, rb, depth, normal)], union, visible outline, depth
+        self.digits = []  # segments (start, end, both radii, depth, normal), their union, its outline and mean depth
         for c_i, ch in enumerate(self.chains):
-            s = 1 if c_i == 0 else 0  # the thumb's first segment is the thenar mass, part of the palm
+            s = 1 if c_i == 0 else 0  # the thumb's first segment is part of the palm
             xy, z, sc = project(ch["pts"])
             segs = [
                 (
@@ -307,7 +307,7 @@ class HandGeometry:
             outline = (
                 union.exterior.difference(knuckle.buffer(0.005)) if union.geom_type == "Polygon" else union.boundary
             )
-            depth = float(np.mean(z[s:])) + (0.6 * flex[0] if c_i == 0 else 0.0)  # a flexed thumb lies over the fingers
+            depth = float(np.mean(z[s:])) + (0.6 * flex[0] if c_i == 0 else 0.0)
             self.digits.append({"segs": segs, "union": union, "outline": outline, "depth": depth})
 
     def silhouette(self):
@@ -315,20 +315,18 @@ class HandGeometry:
 
 
 class HandArtist:
-    """Draws one hand on an axes; ``update(flex, ghost_flex)`` moves it (ghost = outline of a second pose)."""
+    """One hand on an axes. ``update`` moves it, and draws the outline of a second pose if ``ghost`` is set."""
 
-    def __init__(self, ax, fill, edge, hi, ghost=False, shadow=True):
-        self.ax, self.fill, self.edge, self.hi = ax, fill, edge, hi
-        self.shadow = (
-            ax.add_patch(PathPatch(Path([[0, 0]]), fc="black", ec="none", alpha=0.35, zorder=1)) if shadow else None
-        )
+    def __init__(self, ax, look: Look, ghost: bool = False):
+        self.ax, self.look, self.pt_per_unit = ax, look, None
+        self.shadow = ax.add_patch(PathPatch(Path([[0, 0]]), fc="black", ec="none", alpha=0.35, zorder=1))
         self.palm = ax.add_patch(
-            PathPatch(Path([[0, 0]]), fc=tone(fill, edge, hi, 0.65), ec=edge, lw=1.4, zorder=2, joinstyle="round")
+            PathPatch(Path([[0, 0]]), fc=tone(look, 0.65), ec=look.edge, lw=1.4, zorder=2, joinstyle="round")
         )
         self.palm_hi = ax.add_patch(
             Polygon(
                 _flat(_smooth_closed([(-0.35, 0.55), (0.45, 0.7), (0.75, 0.0), (0.45, -0.7), (-0.2, -0.55)])),
-                fc=tone(fill, edge, hi, 0.85),
+                fc=tone(look, 0.85),
                 ec="none",
                 alpha=0.35,
                 zorder=2.1,
@@ -337,29 +335,26 @@ class HandArtist:
         self.palm_hi.set_clip_path(self.palm)
         for xy in PALM_LINES:
             ln = ax.add_line(
-                Line2D(xy[:, 0], xy[:, 1], color=edge, lw=1.0, alpha=0.45, zorder=2.2, solid_capstyle="round")
+                Line2D(xy[:, 0], xy[:, 1], color=look.edge, lw=1.0, alpha=0.45, zorder=2.2, solid_capstyle="round")
             )
             ln.set_clip_path(self.palm)
         self.groups = []
         for _ in range(5):
             g = {
                 "segs": [ax.add_patch(Polygon(np.zeros((3, 2)), ec="none", zorder=3)) for _ in range(3)],
-                "hi": [ax.add_line(Line2D([], [], color=hi, solid_capstyle="round", zorder=3)) for _ in range(3)],
-                "crease": ax.add_line(Line2D([], [], color=edge, lw=0.9, solid_capstyle="round", zorder=3)),
-                "nail": ax.add_patch(
-                    Polygon(np.zeros((3, 2)), fc=tone(fill, edge, hi, 0.92), ec=edge, lw=0.7, zorder=3)
-                ),
+                "hi": [
+                    ax.add_line(Line2D([], [], color=look.highlight, solid_capstyle="round", zorder=3))
+                    for _ in range(3)
+                ],
+                "crease": ax.add_line(Line2D([], [], color=look.edge, lw=0.9, solid_capstyle="round", zorder=3)),
+                "nail": ax.add_patch(Polygon(np.zeros((3, 2)), fc=tone(look, 0.92), ec=look.edge, lw=0.7, zorder=3)),
                 "outline": ax.add_line(
-                    Line2D([], [], color=edge, lw=1.4, solid_capstyle="round", solid_joinstyle="round", zorder=3)
+                    Line2D([], [], color=look.edge, lw=1.4, solid_capstyle="round", solid_joinstyle="round", zorder=3)
                 ),
             }
             self.groups.append(g)
-        self.ghost = (
-            ax.add_line(Line2D([], [], color="white", lw=1.3, alpha=0.7, zorder=40, solid_joinstyle="round"))
-            if ghost
-            else None
-        )
-        self.pt_per_unit = None
+        outline = Line2D([], [], color="white", lw=1.3, alpha=0.7, zorder=40, solid_joinstyle="round")
+        self.ghost = ax.add_line(outline) if ghost else None
 
     def _ppu(self) -> float:
         if self.pt_per_unit is None:
@@ -370,8 +365,7 @@ class HandArtist:
 
     def update(self, flex: np.ndarray, ghost_flex: np.ndarray | None = None) -> None:
         ppu, geo = self._ppu(), HandGeometry(flex)
-        if self.shadow is not None:
-            self.shadow.set_path(_poly_path(affinity.translate(geo.silhouette(), 0.09, -0.11)))
+        self.shadow.set_path(_poly_path(affinity.translate(geo.silhouette(), 0.09, -0.11)))
         self.palm.set_path(_poly_path(geo.palm))
         for rank, i in enumerate(np.argsort([d["depth"] for d in geo.digits])):
             self._draw_digit(self.groups[rank], geo.digits[i], 3 + rank, ppu, thumb=(i == 0))
@@ -390,7 +384,7 @@ class HandArtist:
             patch, hi = g["segs"][j], g["hi"][j]
             unused.discard(j)
             patch.set_xy(np.asarray(capsule(a, b, ra, rb).exterior.coords))
-            patch.set_facecolor(tone(self.fill, self.edge, self.hi, b_light))
+            patch.set_facecolor(tone(self.look, b_light))
             patch.set_visible(True)
             patch.set_zorder(z + 0.01 * j)
             u = b - a
@@ -438,11 +432,6 @@ class HandArtist:
         g["outline"].set_zorder(z + 0.08)
 
 
-# ----------------------------------------------------------------------------- layout shared by the videos
-SCORED = (0, 1, 2, 4)  # the competition does not score the ring finger
-HAND_YLIM = (-1.45, 3.2)
-
-
 def hand_axes(fig, rect):
     ax = fig.add_axes(rect, facecolor=BG)
     ax.set_ylim(*HAND_YLIM)
@@ -453,32 +442,32 @@ def hand_axes(fig, rect):
 
 
 def progress_bar(fig, total_s: float):
-    """Thin bar under the title: where we are in the test segment."""
+    """A thin bar under the title that shows the position in the test segment."""
     ax = fig.add_axes([0.035, 0.868, 0.93, 0.012], facecolor=GRID)
     ax.set_xlim(0, total_s)
     ax.set_ylim(0, 1)
     ax.axis("off")
-    bar = ax.barh(0.5, 0, height=1, left=0, color=MUTED, edgecolor="none")[0]
-    return bar
+    return ax.barh(0.5, 0, height=1, left=0, color=MUTED, edgecolor="none")[0]
 
 
 def trace_panel(fig, rect, series: list[tuple[str, float]], legend: list, win_steps: int):
-    """Five stacked rows of scrolling traces; returns the axis, the time axis and lines[series][finger]."""
+    """Five rows of scrolling traces. Returns the time axis and lines[series][finger]."""
     ax = fig.add_axes(rect, facecolor=PANEL)
     tt = np.arange(-win_steps + 1, 1) * STEP_S
     lines = []
     for k in range(5):
         off = (4 - k) * 1.3
         ax.axhline(off, color=GRID, lw=0.6, zorder=0)
-        label = FINGERS[k] if k in SCORED else f"{FINGERS[k]}\n(not scored)"
+        scored = k in SCORED_FINGERS
+        label = FINGERS[k].capitalize() + ("" if scored else "\n(not scored)")
         ax.text(
             tt[0] - 0.12,
             off + 0.45,
             label,
             ha="right",
             va="center",
-            fontsize=9.5 if k in SCORED else 8,
-            color=TEXT if k in SCORED else MUTED,
+            fontsize=9.5 if scored else 8,
+            color=TEXT if scored else MUTED,
             linespacing=1.0,
         )
     for color, lw in series:
@@ -502,10 +491,11 @@ def trace_panel(fig, rect, series: list[tuple[str, float]], legend: list, win_st
         handlelength=1.6,
         columnspacing=1.4,
     )
-    return ax, tt, lines
+    return tt, lines
 
 
 def set_traces(lines, tt, data: list[np.ndarray], t: int) -> None:
+    """Show the steps up to ``t``."""
     lo = t - len(tt) + 1
     for series, x in zip(lines, data):
         seg = np.full((len(tt), 5), np.nan)

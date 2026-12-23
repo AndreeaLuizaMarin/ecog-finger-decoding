@@ -1,13 +1,16 @@
 {
   "lstm_mse": {
+    "description": "LSTM, 128 units, dropout 0.2",
+    "approach": "lstm",
+    "options": {
+      "hidden": 128
+    },
     "seeds": [
       0,
       1,
       2
     ],
-    "approach": "lstm",
-    "features": "base",
-    "options": {},
+    "mean_val": 0.5160750104482315,
     "subjects": {
       "1": {
         "val_unsmoothed": 0.49224416184860426,
@@ -54,22 +57,20 @@
           19
         ]
       }
-    },
-    "mean_val_unsmoothed": 0.5159622378436747,
-    "mean_val": 0.5160750104482315,
-    "seconds": 161.6
+    }
   },
   "lstm_ema": {
+    "description": "LSTM, 128 units, dropout 0.2, weight averaging (0.99)",
+    "approach": "lstm",
+    "options": {
+      "weight_ema": 0.99
+    },
     "seeds": [
       0,
       1,
       2
     ],
-    "approach": "lstm",
-    "features": "base",
-    "options": {
-      "weight_ema": 0.99
-    },
+    "mean_val": 0.5133493413006702,
     "subjects": {
       "1": {
         "val_unsmoothed": 0.47331725281568354,
@@ -116,20 +117,18 @@
           59
         ]
       }
-    },
-    "mean_val_unsmoothed": 0.5129920735637591,
-    "mean_val": 0.5133493413006702,
-    "seconds": 201.5
+    }
   },
   "manifold_pca_lstm": {
+    "description": "Manifold-gated, PCA, dropout 0.2, no augmentation",
+    "approach": "manifold_pca_lstm",
+    "options": {},
     "seeds": [
       0,
       1,
       2
     ],
-    "approach": "manifold_pca_lstm",
-    "features": "base",
-    "options": {},
+    "mean_val": 0.4873240213119215,
     "subjects": {
       "1": {
         "val_unsmoothed": 0.44757116821340887,
@@ -176,20 +175,18 @@
           19
         ]
       }
-    },
-    "mean_val_unsmoothed": 0.4867600368867248,
-    "mean_val": 0.4873240213119215,
-    "seconds": 115.1
+    }
   },
   "manifold_contrastive_lstm": {
+    "description": "Manifold-gated, CEBRA-style, dropout 0.2, no augmentation",
+    "approach": "manifold_contrastive_lstm",
+    "options": {},
     "seeds": [
       0,
       1,
       2
     ],
-    "approach": "manifold_contrastive_lstm",
-    "features": "base",
-    "options": {},
+    "mean_val": 0.49811558901371594,
     "subjects": {
       "1": {
         "val_unsmoothed": 0.4848386485955625,
@@ -236,20 +233,18 @@
           20
         ]
       }
-    },
-    "mean_val_unsmoothed": 0.49796589729658375,
-    "mean_val": 0.49811558901371594,
-    "seconds": 425.4
+    }
   },
   "manifold_pca_mse": {
+    "description": "Manifold-gated, PCA, leaky-integrator experts",
+    "approach": "manifold_pca",
+    "options": {},
     "seeds": [
       0,
       1,
       2
     ],
-    "approach": "manifold_pca",
-    "features": "base",
-    "options": {},
+    "mean_val": 0.40604814625829827,
     "subjects": {
       "1": {
         "val_unsmoothed": 0.39021595343821086,
@@ -296,9 +291,2599 @@
           60
         ]
       }
+    }
+  },
+  "tcn": {
+    "description": "Causal TCN (approach 8b)",
+    "approach": "tcn",
+    "options": {},
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.4710965080271072,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.4695182628193552,
+        "val": 0.47130696262228017,
+        "val_per_seed": [
+          0.45679351946584273,
+          0.4636280168740784,
+          0.4934993515269195
+        ],
+        "smooth_ms": 320.0,
+        "epochs": [
+          8,
+          23,
+          21
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.28548979781581424,
+        "val": 0.2873776808087222,
+        "val_per_seed": [
+          0.2601145148685213,
+          0.28188933074993355,
+          0.3201291968077118
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          13,
+          20,
+          22
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.6546048806503191,
+        "val": 0.6546048806503191,
+        "val_per_seed": [
+          0.6441768320262138,
+          0.6610324349298778,
+          0.6586053749948657
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          54,
+          57,
+          49
+        ]
+      }
+    }
+  },
+  "pretrained_multipatient": {
+    "description": "Multi-patient pretraining (approach 11b)",
+    "approach": "multipatient_lstm",
+    "options": {},
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.48812287488247935,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.41958910864277277,
+        "val": 0.41958910864277277,
+        "val_per_seed": [
+          0.4259937744311132,
+          0.41559091797104003,
+          0.4171826335261649
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          6,
+          8,
+          3
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.35581180898842196,
+        "val": 0.3571268528330056,
+        "val_per_seed": [
+          0.32302781863289953,
+          0.4160298739269406,
+          0.3323228659391766
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          3,
+          9,
+          16
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.6876526631716599,
+        "val": 0.6876526631716599,
+        "val_per_seed": [
+          0.6800551610669109,
+          0.6802955294738768,
+          0.702607298974192
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          3,
+          25,
+          1
+        ]
+      }
+    }
+  },
+  "pretrained_contrastive": {
+    "description": "Contrastive pretraining (approach 11)",
+    "approach": "pretrained_lstm",
+    "options": {},
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.47657183526177277,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.4599117505846217,
+        "val": 0.4599117505846217,
+        "val_per_seed": [
+          0.46963996406946645,
+          0.4034888751709056,
+          0.506606412513493
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          28,
+          10,
+          37
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.3465012714009387,
+        "val": 0.3476777347498547,
+        "val_per_seed": [
+          0.3397642889591825,
+          0.346604281970848,
+          0.3566646333195335
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          10,
+          7,
+          26
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.6221260204508419,
+        "val": 0.6221260204508419,
+        "val_per_seed": [
+          0.6295560347183925,
+          0.6049445083028034,
+          0.6318775183313297
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          25,
+          22,
+          55
+        ]
+      }
+    }
+  },
+  "lstm_h256": {
+    "description": "LSTM, 256 units, dropout 0.2",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256
     },
-    "mean_val_unsmoothed": 0.3980510467180807,
-    "mean_val": 0.40604814625829827,
-    "seconds": 415.8
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5342845620806295,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5309454239182546,
+        "val": 0.5326690025300499,
+        "val_per_seed": [
+          0.5485512605405639,
+          0.4666626910665458,
+          0.5827930559830401
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          57,
+          4,
+          24
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.3491015899076983,
+        "val": 0.350866445661103,
+        "val_per_seed": [
+          0.36715742880885094,
+          0.3050633325048255,
+          0.38037857566963257
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          11,
+          13,
+          27
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7193182380507354,
+        "val": 0.7193182380507354,
+        "val_per_seed": [
+          0.741894438384358,
+          0.7120248186473757,
+          0.7040354571204721
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          29,
+          14,
+          5
+        ]
+      }
+    }
+  },
+  "lstm_2layer": {
+    "description": "LSTM, two layers of 128 units, dropout 0.2",
+    "approach": "lstm",
+    "options": {
+      "hidden": 128,
+      "layers": 2
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.49364106210773867,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.4786469823550079,
+        "val": 0.4786469823550079,
+        "val_per_seed": [
+          0.4636377333554761,
+          0.48745033924866776,
+          0.48485287446088
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          17,
+          22,
+          20
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.35422152375436494,
+        "val": 0.35422152375436494,
+        "val_per_seed": [
+          0.3314869324598308,
+          0.31750841312453587,
+          0.4136692256787281
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          21,
+          23,
+          20
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.6480546802138432,
+        "val": 0.6480546802138432,
+        "val_per_seed": [
+          0.6411004547033463,
+          0.6442747218860683,
+          0.6587888640521148
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          7,
+          14,
+          8
+        ]
+      }
+    }
+  },
+  "lstm_drop04": {
+    "description": "LSTM, 128 units, dropout 0.4",
+    "approach": "lstm",
+    "options": {
+      "hidden": 128,
+      "dropout": 0.4
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5262436318249062,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5047336692811085,
+        "val": 0.5047336692811085,
+        "val_per_seed": [
+          0.5161437748760962,
+          0.4381269875881556,
+          0.5599302453790739
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          22,
+          7,
+          20
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.36899219227212393,
+        "val": 0.3746030559392454,
+        "val_per_seed": [
+          0.3814105647215111,
+          0.3521472341838122,
+          0.39025136891241297
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          21,
+          14,
+          31
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.6993941702543646,
+        "val": 0.6993941702543646,
+        "val_per_seed": [
+          0.6969869044555299,
+          0.6930040041447209,
+          0.7081916021628432
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          10,
+          26,
+          7
+        ]
+      }
+    }
+  },
+  "lstm_h64": {
+    "description": "LSTM, 64 units, dropout 0.2",
+    "approach": "lstm",
+    "options": {
+      "hidden": 64
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.45994545135434395,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.4267604274006369,
+        "val": 0.4338328261352187,
+        "val_per_seed": [
+          0.4841289530937404,
+          0.410237973230522,
+          0.4071315520813937
+        ],
+        "smooth_ms": 320.0,
+        "epochs": [
+          21,
+          6,
+          8
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.28047864175275056,
+        "val": 0.28197207493588644,
+        "val_per_seed": [
+          0.24029300099461612,
+          0.33861243981226835,
+          0.2670107840007748
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          5,
+          39,
+          28
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.6640314529919266,
+        "val": 0.6640314529919266,
+        "val_per_seed": [
+          0.6850979258082147,
+          0.6749081327506232,
+          0.6320883004169415
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          41,
+          16,
+          9
+        ]
+      }
+    }
+  },
+  "h256_drop04": {
+    "description": "LSTM, 256 units, dropout 0.4",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5544420236162266,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5423554095817243,
+        "val": 0.5423554095817243,
+        "val_per_seed": [
+          0.5455539040522152,
+          0.5004293678788869,
+          0.5810829568140711
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          18,
+          17,
+          12
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.4327643333681444,
+        "val": 0.43654251383017256,
+        "val_per_seed": [
+          0.46406256185827066,
+          0.4182190973485755,
+          0.42734588228367154
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          36,
+          18,
+          17
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.6844281474367829,
+        "val": 0.6844281474367829,
+        "val_per_seed": [
+          0.7230453994309791,
+          0.6440052580324253,
+          0.6862337848469443
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          5,
+          14,
+          17
+        ]
+      }
+    }
+  },
+  "h256_drop04_cos80": {
+    "description": "LSTM, 256 units, dropout 0.4, cosine schedule over 80 epochs",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "schedule": "cosine",
+      "max_epochs": 80
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5194408153428901,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.4897748389459882,
+        "val": 0.4897748389459882,
+        "val_per_seed": [
+          0.47518729665545756,
+          0.4715033515645536,
+          0.5226338686179535
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          80,
+          80,
+          80
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.37135844190658523,
+        "val": 0.38239604318418136,
+        "val_per_seed": [
+          0.4103131289151148,
+          0.38601296452403633,
+          0.35086203611339284
+        ],
+        "smooth_ms": 80.0,
+        "epochs": [
+          80,
+          80,
+          80
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.686151563898501,
+        "val": 0.686151563898501,
+        "val_per_seed": [
+          0.6684572458271579,
+          0.6783802622099505,
+          0.7116171836583943
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          80,
+          80,
+          80
+        ]
+      }
+    }
+  },
+  "h256_drop04_aug": {
+    "description": "LSTM, 256 units, dropout 0.4, augmentation (approach 5)",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.567130403646498,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5423022924562604,
+        "val": 0.5423022924562604,
+        "val_per_seed": [
+          0.5311045649477703,
+          0.56162980122472,
+          0.5341725111962909
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          16,
+          28,
+          14
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.42021240666945964,
+        "val": 0.42823730145708644,
+        "val_per_seed": [
+          0.42545123020206665,
+          0.42538350492721483,
+          0.4338771692419777
+        ],
+        "smooth_ms": 80.0,
+        "epochs": [
+          21,
+          19,
+          30
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7308516170261473,
+        "val": 0.7308516170261473,
+        "val_per_seed": [
+          0.7568256842910678,
+          0.718984428875822,
+          0.7167447379115521
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          10,
+          30,
+          19
+        ]
+      }
+    }
+  },
+  "h256_drop04_adapt180": {
+    "description": "LSTM, 256 units, dropout 0.4, online re-normalisation (180 s)",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "adaptive_norm_s": 180.0
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5494887051343889,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5540712643307323,
+        "val": 0.5540712643307323,
+        "val_per_seed": [
+          0.6020961679617287,
+          0.5754136505611507,
+          0.48470397446931757
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          20,
+          42,
+          11
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.3750474027143684,
+        "val": 0.38008193666983,
+        "val_per_seed": [
+          0.36187484949605003,
+          0.4069107888037773,
+          0.3714601717096625
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          12,
+          37,
+          14
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7143129144026042,
+        "val": 0.7143129144026042,
+        "val_per_seed": [
+          0.7284563151904221,
+          0.6930339906010945,
+          0.7214484374162962
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          23,
+          33,
+          13
+        ]
+      }
+    }
+  },
+  "h256_drop04_win200": {
+    "description": "LSTM, 256 units, dropout 0.4, 200 ms feature window",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "features": "win200"
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5275643406430884,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5349971679508984,
+        "val": 0.5349971679508984,
+        "val_per_seed": [
+          0.5189065506114144,
+          0.5721675959845604,
+          0.5139173572567205
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          22,
+          29,
+          27
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.35872751753846516,
+        "val": 0.3632670245563785,
+        "val_per_seed": [
+          0.4100591902388045,
+          0.3509572561627453,
+          0.3287846272675856
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          29,
+          17,
+          7
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.6844288294219883,
+        "val": 0.6844288294219883,
+        "val_per_seed": [
+          0.71920046555727,
+          0.66056392277368,
+          0.673522099935015
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          7,
+          28,
+          24
+        ]
+      }
+    }
+  },
+  "h384_drop04": {
+    "description": "LSTM, 384 units, dropout 0.4",
+    "approach": "lstm",
+    "options": {
+      "hidden": 384,
+      "dropout": 0.4
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5442253900956125,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5515853108828987,
+        "val": 0.5515853108828987,
+        "val_per_seed": [
+          0.5484364192287158,
+          0.5623314540811373,
+          0.5439880593388432
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          11,
+          15,
+          18
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.3433132247837018,
+        "val": 0.34610756224587585,
+        "val_per_seed": [
+          0.36483247044292655,
+          0.3570399921001591,
+          0.31645022419454183
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          14,
+          10,
+          8
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7349832971580631,
+        "val": 0.7349832971580631,
+        "val_per_seed": [
+          0.7366519504173388,
+          0.7194930880485993,
+          0.748804853008251
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          17,
+          16,
+          44
+        ]
+      }
+    }
+  },
+  "manifold_contrastive_aug": {
+    "description": "Manifold-gated, CEBRA-style (approach 13)",
+    "approach": "manifold_contrastive",
+    "options": {
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5301729237415255,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5300836464276201,
+        "val": 0.5300836464276201,
+        "val_per_seed": [
+          0.5426679801165288,
+          0.5373985133225653,
+          0.5101844458437663
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          29,
+          29,
+          8
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.3570349082145805,
+        "val": 0.36084408806762225,
+        "val_per_seed": [
+          0.3367964446195456,
+          0.3568952735856059,
+          0.38884054599771534
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          15,
+          5,
+          25
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.6995910367293341,
+        "val": 0.6995910367293341,
+        "val_per_seed": [
+          0.6829186663454103,
+          0.7288873582060259,
+          0.6869670856365657
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          15,
+          10,
+          12
+        ]
+      }
+    }
+  },
+  "manifold_pca_aug": {
+    "description": "Manifold-gated, PCA (approach 12)",
+    "approach": "manifold_pca",
+    "options": {
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5501864528309387,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5599550608867373,
+        "val": 0.5599550608867373,
+        "val_per_seed": [
+          0.5371207395406142,
+          0.5686923164424011,
+          0.5740521266771965
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          30,
+          26,
+          24
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.36927330476858544,
+        "val": 0.372403377319762,
+        "val_per_seed": [
+          0.41501864637298513,
+          0.364110187577888,
+          0.33808129800841297
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          17,
+          5,
+          6
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7182009202863169,
+        "val": 0.7182009202863169,
+        "val_per_seed": [
+          0.6997532054198616,
+          0.7314000804933336,
+          0.7234494749457552
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          18,
+          14,
+          30
+        ]
+      }
+    }
+  },
+  "h256_drop04_aug05": {
+    "description": "Approach 5, stronger augmentation (0.5)",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.5,
+      "feature_noise": 0.5
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5720445967426105,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5224698538179504,
+        "val": 0.5224698538179504,
+        "val_per_seed": [
+          0.5204520006789736,
+          0.4766154156230916,
+          0.570342145151786
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          17,
+          7,
+          26
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.4412673669113709,
+        "val": 0.45487701961579335,
+        "val_per_seed": [
+          0.5117598758868988,
+          0.41670993530522027,
+          0.4361612476552609
+        ],
+        "smooth_ms": 80.0,
+        "epochs": [
+          13,
+          13,
+          23
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7387869167940879,
+        "val": 0.7387869167940879,
+        "val_per_seed": [
+          0.7468269469152821,
+          0.7621716266895693,
+          0.7073621767774125
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          32,
+          16,
+          13
+        ]
+      }
+    }
+  },
+  "h256_drop04_aug_cos40": {
+    "description": "Approach 5, cosine schedule over 40 epochs",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "schedule": "cosine",
+      "max_epochs": 40
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5376097860203526,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5079485037196281,
+        "val": 0.5079485037196281,
+        "val_per_seed": [
+          0.5563198801512833,
+          0.5116249717676913,
+          0.4559006592399094
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          40,
+          40,
+          40
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.36453258406704764,
+        "val": 0.3762079177416242,
+        "val_per_seed": [
+          0.36040209255569644,
+          0.36222480205940943,
+          0.40599685860976675
+        ],
+        "smooth_ms": 80.0,
+        "epochs": [
+          40,
+          40,
+          40
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7286729365998056,
+        "val": 0.7286729365998056,
+        "val_per_seed": [
+          0.7468257983273493,
+          0.7315696259429677,
+          0.7076233855290996
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          40,
+          40,
+          40
+        ]
+      }
+    }
+  },
+  "h128_drop04_aug": {
+    "description": "LSTM, 128 units, dropout 0.4, augmentation",
+    "approach": "lstm",
+    "options": {
+      "hidden": 128,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5425579038966312,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5379384326017952,
+        "val": 0.5379820161961113,
+        "val_per_seed": [
+          0.5750848517069713,
+          0.5470450818336532,
+          0.4918161150477094
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          22,
+          39,
+          10
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.3602145497508494,
+        "val": 0.3631478866157707,
+        "val_per_seed": [
+          0.32322208042748124,
+          0.37624269232306934,
+          0.38997888709676154
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          13,
+          29,
+          19
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7265438088780115,
+        "val": 0.7265438088780115,
+        "val_per_seed": [
+          0.7574840357295107,
+          0.7281476517069609,
+          0.693999739197563
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          22,
+          14,
+          36
+        ]
+      }
+    }
+  },
+  "t_lr2e-3": {
+    "description": "Approach 5, learning rate 2e-3",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "lr": 0.002
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5544147856807498,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5299073988195294,
+        "val": 0.5299073988195294,
+        "val_per_seed": [
+          0.5330404110658313,
+          0.5235088292973655,
+          0.5331729560953912
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          4,
+          17,
+          14
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.3791739616603242,
+        "val": 0.38184057887625705,
+        "val_per_seed": [
+          0.3845236849579372,
+          0.36021850552559775,
+          0.4007795461452361
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          19,
+          11,
+          6
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.751496379346463,
+        "val": 0.751496379346463,
+        "val_per_seed": [
+          0.7563936943991615,
+          0.7475061199056423,
+          0.7505893237345851
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          8,
+          17,
+          9
+        ]
+      }
+    }
+  },
+  "t_wd1e-1": {
+    "description": "Approach 5, weight decay 0.1",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "weight_decay": 0.1
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5639725908628046,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5569668097910029,
+        "val": 0.5569668097910029,
+        "val_per_seed": [
+          0.5794209105792887,
+          0.5540105197401674,
+          0.5374689990535529
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          18,
+          18,
+          17
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.3889405971669171,
+        "val": 0.3927693251981735,
+        "val_per_seed": [
+          0.4033456026520996,
+          0.4046489929247805,
+          0.37031338001764036
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          17,
+          14,
+          19
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7421816375992373,
+        "val": 0.7421816375992373,
+        "val_per_seed": [
+          0.7642072295601781,
+          0.7363192910385409,
+          0.7260183921989924
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          28,
+          27,
+          39
+        ]
+      }
+    }
+  },
+  "t_seq512": {
+    "description": "Approach 5, training windows of 20 s",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "seq_len": 512
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.520231511516832,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.4872335325806261,
+        "val": 0.4872335325806261,
+        "val_per_seed": [
+          0.46984696837107764,
+          0.5093400832544156,
+          0.4825135461163852
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          15,
+          11,
+          23
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.32666432962075587,
+        "val": 0.335774794468124,
+        "val_per_seed": [
+          0.29054709624241915,
+          0.3509377595099851,
+          0.365839527651968
+        ],
+        "smooth_ms": 80.0,
+        "epochs": [
+          12,
+          9,
+          15
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.737686207501746,
+        "val": 0.737686207501746,
+        "val_per_seed": [
+          0.7310073281504734,
+          0.7472656305215757,
+          0.7347856638331886
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          8,
+          13,
+          18
+        ]
+      }
+    }
+  },
+  "t_lr5e-4": {
+    "description": "Approach 5, learning rate 5e-4",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "lr": 0.0005,
+      "max_epochs": 120,
+      "patience": 20
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5477473536634102,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5476171105314344,
+        "val": 0.5481719214380291,
+        "val_per_seed": [
+          0.5774009131213386,
+          0.5319162820396028,
+          0.5351985691531459
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          29,
+          24,
+          28
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.37132292525010846,
+        "val": 0.37788650102542515,
+        "val_per_seed": [
+          0.40470326147617486,
+          0.3742776498842463,
+          0.35467859171585425
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          17,
+          9,
+          15
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7171836385267761,
+        "val": 0.7171836385267761,
+        "val_per_seed": [
+          0.7382886847503638,
+          0.6990112434566746,
+          0.7142509873732898
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          28,
+          12,
+          39
+        ]
+      }
+    }
+  },
+  "t_drop05": {
+    "description": "Approach 5, dropout 0.5",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.5,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5538030140738606,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.535653506847923,
+        "val": 0.535653506847923,
+        "val_per_seed": [
+          0.5075266672730147,
+          0.5609970822452199,
+          0.5384367710255344
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          14,
+          25,
+          18
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.3845169484101068,
+        "val": 0.38936541580392275,
+        "val_per_seed": [
+          0.3781074127067907,
+          0.3316582654004072,
+          0.45833056930457033
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          17,
+          10,
+          13
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.736390119569736,
+        "val": 0.736390119569736,
+        "val_per_seed": [
+          0.7459459720070545,
+          0.7687216412501835,
+          0.6945027454519698
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          22,
+          28,
+          9
+        ]
+      }
+    }
+  },
+  "t_wpe256": {
+    "description": "Approach 5, 256 windows per epoch",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "windows_per_epoch": 256
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5721070713015134,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5675961284612498,
+        "val": 0.5675961284612498,
+        "val_per_seed": [
+          0.5726452896961718,
+          0.5925612941167897,
+          0.537581801570788
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          15,
+          9,
+          28
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.39006456123738836,
+        "val": 0.39990332771384524,
+        "val_per_seed": [
+          0.40950979390246134,
+          0.4184273835433385,
+          0.3717728056957359
+        ],
+        "smooth_ms": 80.0,
+        "epochs": [
+          9,
+          10,
+          7
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.748821757729445,
+        "val": 0.748821757729445,
+        "val_per_seed": [
+          0.7612061730989643,
+          0.7465506193948255,
+          0.7387084806945454
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          6,
+          17,
+          9
+        ]
+      }
+    }
+  },
+  "t_finehg": {
+    "description": "Approach 5, six narrower high-gamma bands",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "features": "fine_hg"
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5311277543141691,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5187738447483741,
+        "val": 0.5187738447483741,
+        "val_per_seed": [
+          0.531943886448788,
+          0.5366595777849636,
+          0.48771807001137063
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          15,
+          21,
+          19
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.3459224192560452,
+        "val": 0.3569747904664012,
+        "val_per_seed": [
+          0.3614474078450123,
+          0.34740710989482304,
+          0.3620698536593683
+        ],
+        "smooth_ms": 80.0,
+        "epochs": [
+          9,
+          9,
+          11
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7176346277277323,
+        "val": 0.7176346277277323,
+        "val_per_seed": [
+          0.7227544946484935,
+          0.7153551817743103,
+          0.7147942067603932
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          9,
+          7,
+          10
+        ]
+      }
+    }
+  },
+  "t_batch32": {
+    "description": "Approach 5, batches of 32",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "batch_size": 32,
+      "windows_per_epoch": 256
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5366733383609249,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.540216282854547,
+        "val": 0.540216282854547,
+        "val_per_seed": [
+          0.6061250876562267,
+          0.4938808068465609,
+          0.5206429540608533
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          20,
+          14,
+          14
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.34584113745030814,
+        "val": 0.35198001873571644,
+        "val_per_seed": [
+          0.35191305169596426,
+          0.36919607647986274,
+          0.3348309280313221
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          8,
+          14,
+          5
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7178237134925114,
+        "val": 0.7178237134925114,
+        "val_per_seed": [
+          0.7071205373495723,
+          0.7272129242672589,
+          0.7191376788607031
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          6,
+          27,
+          20
+        ]
+      }
+    }
+  },
+  "t_top32": {
+    "description": "Approach 5 on 32 electrodes",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "top_electrodes": 32
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.617634733869158,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.6238132805054807,
+        "val": 0.6238132805054807,
+        "val_per_seed": [
+          0.6094063960821436,
+          0.6519323047781246,
+          0.6101011406561738
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          22,
+          27,
+          32
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.45904567038688665,
+        "val": 0.46176051837525733,
+        "val_per_seed": [
+          0.48539611542083344,
+          0.43624762287703817,
+          0.4636378168279003
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          7,
+          5,
+          8
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7673304027267359,
+        "val": 0.7673304027267359,
+        "val_per_seed": [
+          0.7658871926456257,
+          0.7600207238718546,
+          0.7760832916627277
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          19,
+          18,
+          17
+        ]
+      }
+    }
+  },
+  "t_warp02": {
+    "description": "Approach 5, time warping (up to 20 %)",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "time_warp": 0.2
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5776011040513221,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5515904371484274,
+        "val": 0.5515904371484274,
+        "val_per_seed": [
+          0.580978858113274,
+          0.5352939357849988,
+          0.5384985175470093
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          16,
+          14,
+          13
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.43270880685807905,
+        "val": 0.43270880685807905,
+        "val_per_seed": [
+          0.4763693437421181,
+          0.40827690193611077,
+          0.4134801748960082
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          16,
+          14,
+          21
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7485040681474601,
+        "val": 0.7485040681474601,
+        "val_per_seed": [
+          0.7473999306881538,
+          0.7281809319862335,
+          0.7699313417679928
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          22,
+          9,
+          28
+        ]
+      }
+    }
+  },
+  "t_top32_cd": {
+    "description": "Approach 5 on 32 electrodes, electrode dropout 0.1",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "top_electrodes": 32,
+      "channel_dropout": 0.1
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5912829313913304,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5516016967497515,
+        "val": 0.5516016967497515,
+        "val_per_seed": [
+          0.5384764660130384,
+          0.5655727710025866,
+          0.5507558532336291
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          14,
+          25,
+          21
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.483426601136709,
+        "val": 0.4852248222649424,
+        "val_per_seed": [
+          0.5208281878332985,
+          0.4692101506751003,
+          0.4656361282864283
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          10,
+          7,
+          6
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7370222751592971,
+        "val": 0.7370222751592971,
+        "val_per_seed": [
+          0.7398381945178677,
+          0.714111377498488,
+          0.7571172534615352
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          16,
+          17,
+          14
+        ]
+      }
+    }
+  },
+  "t_top48": {
+    "description": "Approach 5 on 48 electrodes",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "top_electrodes": 48
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.5799239693811115,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5687093367189009,
+        "val": 0.5687093367189009,
+        "val_per_seed": [
+          0.5517304764033116,
+          0.5788900812072442,
+          0.5755074525461469
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          18,
+          19,
+          15
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.39903905970496584,
+        "val": 0.40616437290859914,
+        "val_per_seed": [
+          0.4185447316741943,
+          0.40496059815601043,
+          0.3949877888955927
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          12,
+          11,
+          18
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7648981985158346,
+        "val": 0.7648981985158346,
+        "val_per_seed": [
+          0.7869709129674936,
+          0.752614561998574,
+          0.7551091205814364
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          28,
+          18,
+          14
+        ]
+      }
+    }
+  },
+  "t_top16": {
+    "description": "Approach 5 on 16 electrodes",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "top_electrodes": 16
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.6216466829811402,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5978349563540772,
+        "val": 0.5978349563540772,
+        "val_per_seed": [
+          0.5779359456162402,
+          0.6114234132905276,
+          0.6041455101554638
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          19,
+          26,
+          20
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.5392761237760244,
+        "val": 0.541664576800425,
+        "val_per_seed": [
+          0.56528186337665,
+          0.5023935087386625,
+          0.5573183582859627
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          15,
+          9,
+          25
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7254405157889187,
+        "val": 0.7254405157889187,
+        "val_per_seed": [
+          0.7275177231855904,
+          0.728640895541749,
+          0.7201629286394169
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          8,
+          19,
+          13
+        ]
+      }
+    }
+  },
+  "t_top16_cd": {
+    "description": "Approach 5 on 16 electrodes, electrode dropout 0.1",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "top_electrodes": 16,
+      "channel_dropout": 0.1
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.6020958349640151,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5616492033439761,
+        "val": 0.5616492033439761,
+        "val_per_seed": [
+          0.554658075410385,
+          0.5910738985961983,
+          0.539215636025345
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          20,
+          19,
+          13
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.5340949470574818,
+        "val": 0.5363605416422191,
+        "val_per_seed": [
+          0.5355460945418928,
+          0.5001418174527494,
+          0.573393712932015
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          19,
+          18,
+          28
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.70827775990585,
+        "val": 0.70827775990585,
+        "val_per_seed": [
+          0.7167411050123729,
+          0.6909999940562853,
+          0.7170921806488915
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          16,
+          11,
+          21
+        ]
+      }
+    }
+  },
+  "t_top8": {
+    "description": "Approach 5 on 8 electrodes",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "top_electrodes": 8
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.6639919226996391,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5435825298527371,
+        "val": 0.5435825298527371,
+        "val_per_seed": [
+          0.5372170352420195,
+          0.5675866068476276,
+          0.5259439474685641
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          21,
+          24,
+          17
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.6906969133193979,
+        "val": 0.6930848063643061,
+        "val_per_seed": [
+          0.6847317614381623,
+          0.6971250092276141,
+          0.697397648427142
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          14,
+          15,
+          22
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7553084318818742,
+        "val": 0.7553084318818742,
+        "val_per_seed": [
+          0.7480960883037683,
+          0.7511255765654684,
+          0.7667036307763859
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          10,
+          10,
+          28
+        ]
+      }
+    }
+  },
+  "t_top24": {
+    "description": "Approach 5 on 24 electrodes",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "top_electrodes": 24
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.6220253869563309,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5887556701278015,
+        "val": 0.5887556701278015,
+        "val_per_seed": [
+          0.6224725346273405,
+          0.5595409687078963,
+          0.5842535070481677
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          17,
+          21,
+          16
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.5435800682311395,
+        "val": 0.549690323570056,
+        "val_per_seed": [
+          0.5515672316016975,
+          0.5604194935282582,
+          0.5370842455802123
+        ],
+        "smooth_ms": 80.0,
+        "epochs": [
+          13,
+          13,
+          14
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7276301671711355,
+        "val": 0.7276301671711355,
+        "val_per_seed": [
+          0.6993846116696617,
+          0.7580678147094811,
+          0.7254380751342637
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          7,
+          21,
+          24
+        ]
+      }
+    }
+  },
+  "t_top8_warp": {
+    "description": "Approach 5 on 8 electrodes, time warping",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "top_electrodes": 8,
+      "time_warp": 0.2
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.6674193282045894,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5328035779905353,
+        "val": 0.5328035779905353,
+        "val_per_seed": [
+          0.5955936443691072,
+          0.5395415606838493,
+          0.4632755289186496
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          34,
+          23,
+          6
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.713198440455702,
+        "val": 0.713198440455702,
+        "val_per_seed": [
+          0.6864629735731869,
+          0.7286413142963377,
+          0.7244910334975814
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          17,
+          17,
+          26
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7562559661675308,
+        "val": 0.7562559661675308,
+        "val_per_seed": [
+          0.7507429892052717,
+          0.7596803970942674,
+          0.7583445122030531
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          13,
+          22,
+          17
+        ]
+      }
+    }
+  },
+  "t_top4": {
+    "description": "Approach 5 on 4 electrodes",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "top_electrodes": 4
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.6351030255957651,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5878907965443138,
+        "val": 0.5878907965443138,
+        "val_per_seed": [
+          0.6033581256073084,
+          0.5713649318727185,
+          0.5889493321529145
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          17,
+          17,
+          10
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.5857134049553347,
+        "val": 0.5857785138051891,
+        "val_per_seed": [
+          0.5905638635309327,
+          0.5873712155403248,
+          0.5794004623443098
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          13,
+          20,
+          18
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7316397664377927,
+        "val": 0.7316397664377927,
+        "val_per_seed": [
+          0.7332757588139511,
+          0.7275156840756322,
+          0.7341278564237947
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          21,
+          15,
+          21
+        ]
+      }
+    }
+  },
+  "t_top32_warp": {
+    "description": "Approach 5 on 32 electrodes, time warping",
+    "approach": "lstm",
+    "options": {
+      "hidden": 256,
+      "dropout": 0.4,
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "top_electrodes": 32,
+      "time_warp": 0.2
+    },
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "mean_val": 0.6122866946548683,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.572772580794113,
+        "val": 0.572772580794113,
+        "val_per_seed": [
+          0.6148675108973924,
+          0.5642193892026475,
+          0.5392308422822992
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          26,
+          20,
+          26
+        ]
+      },
+      "2": {
+        "val_unsmoothed": 0.5050289288088379,
+        "val": 0.5070633244668655,
+        "val_per_seed": [
+          0.5163117476512218,
+          0.4624926703793454,
+          0.5423855553700294
+        ],
+        "smooth_ms": 40.0,
+        "epochs": [
+          15,
+          8,
+          15
+        ]
+      },
+      "3": {
+        "val_unsmoothed": 0.7570241787036264,
+        "val": 0.7570241787036264,
+        "val_per_seed": [
+          0.7573161660782011,
+          0.7479079243181167,
+          0.7658484457145613
+        ],
+        "smooth_ms": 0.0,
+        "epochs": [
+          25,
+          22,
+          17
+        ]
+      }
+    }
+  },
+  "possm_scale1_latents8": {
+    "description": "POSSM-style, electrode embeddings of scale 1, 8 latents",
+    "approach": "possm",
+    "options": {
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "embedding_scale": 1.0,
+      "n_latents": 8
+    },
+    "seeds": [
+      0
+    ],
+    "mean_val": 0.13092341979217292,
+    "subjects": {
+      "1": {
+        "val": 0.08611430968119788
+      },
+      "2": {
+        "val": 0.1268359819264017
+      },
+      "3": {
+        "val": 0.17981996776891923
+      }
+    }
+  },
+  "possm_scale1": {
+    "description": "POSSM-style, electrode embeddings of scale 1",
+    "approach": "possm",
+    "options": {
+      "gain_jitter": 0.3,
+      "feature_noise": 0.3,
+      "embedding_scale": 1.0
+    },
+    "seeds": [
+      0
+    ],
+    "mean_val": 0.11814364774178991,
+    "subjects": {
+      "1": {
+        "val": 0.0830281546396463
+      },
+      "2": {
+        "val": 0.131849597785478
+      },
+      "3": {
+        "val": 0.13955319080024542
+      }
+    }
+  },
+  "lstm_mse_seed0": {
+    "description": "LSTM, 128 units, dropout 0.2",
+    "approach": "lstm",
+    "options": {},
+    "seeds": [
+      0
+    ],
+    "mean_val": 0.5582427175473644,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5490512290596802,
+        "val": 0.5490512290596802,
+        "smooth_ms": 0.0,
+        "epochs": 23
+      },
+      "2": {
+        "val_unsmoothed": 0.42491104763003595,
+        "val": 0.42491104763003595,
+        "smooth_ms": 0.0,
+        "epochs": 34
+      },
+      "3": {
+        "val_unsmoothed": 0.7007658759523769,
+        "val": 0.7007658759523769,
+        "smooth_ms": 0.0,
+        "epochs": 10
+      }
+    }
+  },
+  "lstm_corr": {
+    "description": "LSTM, 128 units, dropout 0.2, correlation loss",
+    "approach": "lstm",
+    "options": {
+      "corr_weight": 1.0
+    },
+    "seeds": [
+      0
+    ],
+    "mean_val": 0.538570515345826,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.48410938568743866,
+        "val": 0.48410938568743866,
+        "smooth_ms": 0.0,
+        "epochs": 6
+      },
+      "2": {
+        "val_unsmoothed": 0.417831337859779,
+        "val": 0.41868443079495976,
+        "smooth_ms": 40.0,
+        "epochs": 23
+      },
+      "3": {
+        "val_unsmoothed": 0.7129177295550795,
+        "val": 0.7129177295550795,
+        "smooth_ms": 0.0,
+        "epochs": 42
+      }
+    }
+  },
+  "lstm_dropout": {
+    "description": "LSTM, 128 units, dropout 0.2, electrode dropout 0.1",
+    "approach": "lstm",
+    "options": {
+      "hidden": 128,
+      "channel_dropout": 0.1
+    },
+    "seeds": [
+      0
+    ],
+    "mean_val": 0.5271748800996797,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5069224798773773,
+        "val": 0.5105231807783779,
+        "smooth_ms": 320.0,
+        "epochs": 5
+      },
+      "2": {
+        "val_unsmoothed": 0.39516844222479985,
+        "val": 0.39516844222479985,
+        "smooth_ms": 0.0,
+        "epochs": 21
+      },
+      "3": {
+        "val_unsmoothed": 0.6758330172958613,
+        "val": 0.6758330172958613,
+        "smooth_ms": 0.0,
+        "epochs": 7
+      }
+    }
+  },
+  "lstm_corr_dropout": {
+    "description": "LSTM, 128 units, dropout 0.2, correlation loss, electrode dropout 0.1",
+    "approach": "lstm",
+    "options": {
+      "corr_weight": 1.0,
+      "channel_dropout": 0.1
+    },
+    "seeds": [
+      0
+    ],
+    "mean_val": 0.5222341630737564,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.5264125287516969,
+        "val": 0.5264125287516969,
+        "smooth_ms": 0.0,
+        "epochs": 25
+      },
+      "2": {
+        "val_unsmoothed": 0.3520204950732709,
+        "val": 0.35293354589577614,
+        "smooth_ms": 40.0,
+        "epochs": 19
+      },
+      "3": {
+        "val_unsmoothed": 0.687356414573796,
+        "val": 0.687356414573796,
+        "smooth_ms": 0.0,
+        "epochs": 21
+      }
+    }
+  },
+  "lstm_corr_dropout_finehg": {
+    "description": "LSTM, 128 units, dropout 0.2, correlation loss, electrode dropout 0.1, six narrower high-gamma bands",
+    "approach": "lstm",
+    "options": {
+      "corr_weight": 1.0,
+      "channel_dropout": 0.1,
+      "features": "fine_hg"
+    },
+    "seeds": [
+      0
+    ],
+    "mean_val": 0.47550991204250975,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.49150441642919523,
+        "val": 0.49150441642919523,
+        "smooth_ms": 0.0,
+        "epochs": 4
+      },
+      "2": {
+        "val_unsmoothed": 0.2911066218156077,
+        "val": 0.2911066218156077,
+        "smooth_ms": 0.0,
+        "epochs": 13
+      },
+      "3": {
+        "val_unsmoothed": 0.6439186978827264,
+        "val": 0.6439186978827264,
+        "smooth_ms": 0.0,
+        "epochs": 8
+      }
+    }
+  },
+  "manifold_pca_seed0": {
+    "description": "Manifold-gated, PCA, leaky-integrator experts, correlation loss, electrode dropout 0.1",
+    "approach": "manifold_pca",
+    "options": {
+      "corr_weight": 1.0,
+      "channel_dropout": 0.1
+    },
+    "seeds": [
+      0
+    ],
+    "mean_val": 0.41349723054096943,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.41535275383647885,
+        "val": 0.4257346557878987,
+        "smooth_ms": 320.0,
+        "epochs": 27
+      },
+      "2": {
+        "val_unsmoothed": 0.24814907010129844,
+        "val": 0.2504043126611019,
+        "smooth_ms": 40.0,
+        "epochs": 21
+      },
+      "3": {
+        "val_unsmoothed": 0.5643286400438111,
+        "val": 0.5643527231739076,
+        "smooth_ms": 40.0,
+        "epochs": 26
+      }
+    }
+  },
+  "manifold_contrastive_seed0": {
+    "description": "Manifold-gated, CEBRA-style, leaky-integrator experts, correlation loss, electrode dropout 0.1",
+    "approach": "manifold_contrastive",
+    "options": {
+      "corr_weight": 1.0,
+      "channel_dropout": 0.1
+    },
+    "seeds": [
+      0
+    ],
+    "mean_val": 0.4141503579895325,
+    "subjects": {
+      "1": {
+        "val_unsmoothed": 0.4155692280531718,
+        "val": 0.42381744433594526,
+        "smooth_ms": 320.0,
+        "epochs": 27
+      },
+      "2": {
+        "val_unsmoothed": 0.22582325432195702,
+        "val": 0.22906864773048735,
+        "smooth_ms": 40.0,
+        "epochs": 7
+      },
+      "3": {
+        "val_unsmoothed": 0.5895649819021648,
+        "val": 0.5895649819021648,
+        "smooth_ms": 0.0,
+        "epochs": 56
+      }
+    }
   }
 }

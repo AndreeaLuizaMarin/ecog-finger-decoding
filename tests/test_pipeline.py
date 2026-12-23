@@ -8,8 +8,9 @@ import scipy.io
 
 from ecogdecode.approaches import APPROACHES, CLOSED_FORM, NETWORKS, run_network, run_pretrained
 from ecogdecode.config import Protocol, TrainConfig
-from ecogdecode.data import load_subject
+from ecogdecode.data import SubjectData, load_subject
 from ecogdecode.pipeline import evaluate, keep_electrodes, prepare, top_electrodes, with_test_labels
+from ecogdecode.streaming import replay_online
 
 FAST = TrainConfig(seq_len=64, burn_in=16, windows_per_epoch=32, max_epochs=3, patience=3)
 
@@ -32,11 +33,9 @@ def test_split_is_chronological(synthetic_subject):
 
 
 def test_registry_is_complete():
-    for key, a in APPROACHES.items():
-        assert key in (CLOSED_FORM if a.trainer == "closed_form" else NETWORKS) or a.trainer in (
-            "pretrained",
-            "fingerflex",
-        )
+    for key, approach in APPROACHES.items():
+        if approach.trainer in ("closed_form", "network"):
+            assert key in (CLOSED_FORM if approach.trainer == "closed_form" else NETWORKS)
 
 
 @pytest.fixture(scope="module")
@@ -77,16 +76,8 @@ def test_pretraining_runs(prepared):
 @pytest.mark.parametrize("key", ["lstm", "s4d", "gated_lfp", "possm"])
 def test_live_replay_matches_offline(key, synthetic_subject, tmp_path):
     pytest.importorskip("onnxruntime")
-    from ecogdecode.data import SubjectData
-    from ecogdecode.streaming import replay_online
-
-    short = SubjectData(
-        0,
-        synthetic_subject.train_ecog[:12_000],
-        synthetic_subject.train_flex[:12_000],
-        synthetic_subject.test_ecog[:4_000],
-        synthetic_subject.test_flex[:4_000],
-    )
+    s = synthetic_subject
+    short = SubjectData(0, s.train_ecog[:12_000], s.train_flex[:12_000], s.test_ecog[:4_000], s.test_flex[:4_000])
     prep = prepare(short)
     res = run_network(prep, key, seed=0, train_cfg=FAST)
     check = replay_online(res.model, res.x, res.x_scaler, short.ecog, prep.cfg, tmp_path / f"{key}.onnx")

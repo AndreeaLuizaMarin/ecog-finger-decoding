@@ -70,6 +70,6 @@ def test_causal_fingerflex_runs_under_the_protocol(short_subject):
 
 def test_published_fingerflex_runs(short_subject):
     s = short_subject
-    res = run_fingerflex_offline(s.train_ecog, s.train_flex, s.test_ecog, s.test_flex, cfg=TINY, log=lambda m: None)
+    res = run_fingerflex_offline(s.train_ecog, s.train_flex, s.test_ecog, s.test_flex, cfg=TINY)
     for kind in ("published", "validation_epoch"):
         assert np.isfinite(res[kind]["score"]) and res[kind]["pred_1khz"].shape == s.test_flex.shape

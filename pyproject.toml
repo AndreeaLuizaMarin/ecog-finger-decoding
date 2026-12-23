@@ -14,15 +14,13 @@ dependencies = [
     "numpy>=1.24",
     "scipy>=1.10",
     "torch>=2.2",
-    "matplotlib>=3.7",
-    "h5py>=3.8",
     "scikit-learn>=1.3",
-    "shapely>=2.0",
 ]
 
 [project.optional-dependencies]
 onnx = ["onnx>=1.15", "onnxruntime>=1.17"]
-dev = ["pytest>=7", "onnx>=1.15", "onnxruntime>=1.17", "ruff>=0.6"]
+figures = ["matplotlib>=3.7", "shapely>=2.0"]
+dev = ["ecogdecode[onnx,figures]", "pytest>=7", "ruff>=0.6"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -38,3 +36,6 @@ line-length = 120
 # pyflakes, pycodestyle, import order, bugbear, pyupgrade, simplify, NumPy-specific rules
 select = ["E", "W", "F", "I", "B", "UP", "SIM", "NPY"]
 ignore = ["B905"]  # zip() without strict= is used on equal-length sequences on purpose
+
+[tool.ruff.lint.per-file-ignores]
+"src/ecogdecode/models/__init__.py" = ["F401"]  # names exported for the rest of the package

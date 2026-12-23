@@ -73,11 +73,9 @@ def _transient(n_features):
     return TransientGatedDecoder.from_training_data(np.random.default_rng(0).standard_normal((200, n_features)), 6, k=4)
 
 
-def _manifold(kind, backbone="leaky"):
+def _manifold(kind):
     rng = np.random.default_rng(0)
-    return lambda n: build_manifold_gated(
-        kind, rng.standard_normal((300, n)), rng.standard_normal((300, 5)), dim=4, backbone=backbone
-    )
+    return lambda n: build_manifold_gated(kind, rng.standard_normal((300, n)), rng.standard_normal((300, 5)), dim=4)
 
 
 NETS = [
@@ -90,7 +88,6 @@ NETS = [
     _transient,
     lambda n: POSSMDecoder(n, 6),
     _manifold("pca"),
-    _manifold("pca", "lstm"),
     _manifold("contrastive"),
 ]
 
@@ -142,9 +139,7 @@ def test_streaming_step_matches_full_sequence(kind):
     x = torch.randn(1, 50, 12)
     with torch.no_grad():
         full = model(x)[0]
-        state = step.initial_state()
-        state = state if isinstance(state, tuple) else (state,)
-        outs = []
+        state, outs = step.initial_state(), []
         for t in range(50):
             y, *state = step(x[:, t], *state)
             outs.append(y[0])

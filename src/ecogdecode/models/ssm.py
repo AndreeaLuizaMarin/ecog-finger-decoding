@@ -1,9 +1,4 @@
-"""State-space decoders: S4D (Gu et al., 2022) and Mamba (Gu and Dao, 2023).
-
-S4D: a diagonal complex state matrix with S4D-Lin initialisation and zero-order-hold
-discretisation, trained as an FFT convolution and run as a recurrence (``S4DStep``).
-Mamba: input-dependent step size and B, C matrices (a selective scan), minimal pure-PyTorch version.
-"""
+"""State-space decoders in plain PyTorch: S4D (Gu et al., 2022) and Mamba (Gu and Dao, 2023)."""
 
 from __future__ import annotations
 
@@ -14,9 +9,8 @@ import torch.nn.functional as F
 from torch import nn
 
 
-# --------------------------------------------------------------------------- S4D
 class S4DLayer(nn.Module):
-    """Diagonal state-space layer: one independent complex SSM per channel."""
+    """One diagonal complex state-space model per channel, with S4D-Lin initialisation."""
 
     def __init__(self, d_model: int, d_state: int = 64, dt_min: float = 1e-3, dt_max: float = 1e-1):
         super().__init__()
@@ -29,7 +23,7 @@ class S4DLayer(nn.Module):
         self.D = nn.Parameter(torch.randn(d_model))
 
     def discretize(self):
-        """Zero-order hold with B = 1: returns dtA, dA = exp(dtA), dB and C (all complex, (H, N))."""
+        """Zero-order hold with B = 1: dt A, exp(dt A), dB and C, complex and of shape (d_model, n)."""
         dt = torch.exp(self.log_dt)[:, None]
         A = -torch.exp(self.log_A_real) + 1j * self.A_imag
         dtA = dt * A
@@ -38,20 +32,20 @@ class S4DLayer(nn.Module):
         return dtA, dA, dB, torch.view_as_complex(self.C)
 
     def kernel(self, length: int, chunk: int = 2048) -> torch.Tensor:
-        """Convolution kernel K[h, l] = 2 Re(sum_n C dB dA^l), computed in chunks to bound memory."""
+        """Convolution kernel K[h, l] = 2 Re(sum_n C dB dA^l), in chunks to bound the memory."""
         dtA, _, dB, C = self.discretize()
         cb = C * dB
-        parts = []
+        out = []
         for start in range(0, length, chunk):
             pos = torch.arange(start, min(start + chunk, length), device=dtA.device)
-            parts.append(2 * torch.einsum("hn,hnl->hl", cb, torch.exp(dtA[..., None] * pos)).real)
-        return torch.cat(parts, dim=-1)
+            out.append(2 * torch.einsum("hn,hnl->hl", cb, torch.exp(dtA[..., None] * pos)).real)
+        return torch.cat(out, dim=-1)
 
     def forward(self, u: torch.Tensor) -> torch.Tensor:  # (batch, time, d_model)
         length = u.shape[1]
         k = self.kernel(length)
         u_t = u.transpose(1, 2)
-        n = 2 * length  # zero-padding makes the circular FFT convolution causal
+        n = 2 * length  # zero-padding makes the circular convolution causal
         y = torch.fft.irfft(torch.fft.rfft(u_t, n=n) * torch.fft.rfft(k, n=n), n=n)[..., :length]
         return (y + u_t * self.D[:, None]).transpose(1, 2)
 
@@ -92,11 +86,9 @@ class S4DDecoder(nn.Module):
 
 
 class S4DStep(nn.Module):
-    """Recurrent (streaming) form of a trained S4DDecoder, in real arithmetic for ONNX.
+    """One step of a trained S4DDecoder as a recurrence: x <- dA x + dB u, y = 2 Re(sum_n C x) + D u.
 
-    For each layer the complex state x evolves as x <- dA * x + dB * u and the output is
-    y = 2 Re(sum_n C x) + D u. Real and imaginary parts are stored separately in
-    ``state`` of shape (layers, 2, d_model, n).
+    ONNX has no complex numbers, so real and imaginary parts are kept apart in ``state`` (layers, 2, d_model, n).
     """
 
     def __init__(self, model: S4DDecoder):
@@ -109,13 +101,10 @@ class S4DStep(nn.Module):
                     self.register_buffer(f"{name}_re_{i}", value.real.clone())
                     self.register_buffer(f"{name}_im_{i}", value.imag.clone())
 
-    def initial_state(self) -> torch.Tensor:
-        ssm = self.model.blocks[0].ssm
-        h, n = ssm.log_A_real.shape
-        return torch.zeros(len(self.model.blocks), 2, h, n)
+    def initial_state(self) -> tuple[torch.Tensor]:
+        return (torch.zeros(len(self.model.blocks), 2, *self.model.blocks[0].ssm.log_A_real.shape),)
 
-    def forward(self, x: torch.Tensor, state: torch.Tensor):
-        # x: (1, features); state: (layers, 2, d_model, n)
+    def forward(self, x: torch.Tensor, state: torch.Tensor):  # x (1, features)
         h = self.model.inp(x)[0]
         new_states = []
         for i, block in enumerate(self.model.blocks):
@@ -132,14 +121,8 @@ class S4DStep(nn.Module):
         return self.model.out(self.model.norm(h))[None], torch.stack(new_states)
 
 
-# --------------------------------------------------------------------------- Mamba
 class MambaLayer(nn.Module):
-    """Selective state-space layer (Gu and Dao, 2023), minimal pure-PyTorch version.
-
-    Unlike S4D, the step size and the B and C matrices depend on the current input, so
-    the layer can decide, step by step, what to remember. A short causal depthwise
-    convolution precedes the scan and a SiLU gate follows it.
-    """
+    """Selective state-space layer: the step size, B and C depend on the input, so it decides what to remember."""
 
     def __init__(
         self,
@@ -168,20 +151,19 @@ class MambaLayer(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # (batch, time, d_model)
         length = x.shape[1]
         u, z = self.in_proj(x).chunk(2, dim=-1)
-        u = F.pad(u.transpose(1, 2), (self.d_conv - 1, 0))  # left padding keeps the convolution causal
+        u = F.pad(u.transpose(1, 2), (self.d_conv - 1, 0))  # on the left only, so the convolution is causal
         u = F.silu(self.conv(u)[..., :length].transpose(1, 2))
         dt, B, C = torch.split(self.x_proj(u), [self.dt_rank, self.d_state, self.d_state], dim=-1)
-        dt = F.softplus(self.dt_proj(dt))  # (batch, time, d_inner)
+        dt = F.softplus(self.dt_proj(dt))
         y = selective_scan(u, dt, -torch.exp(self.A_log), B, C) + u * self.D
         return self.out_proj(y * F.silu(z))
 
 
 def selective_scan(u, dt, A, B, C, chunk: int = 16):
-    """h_t = exp(dt_t A) h_{t-1} + dt_t B_t u_t,  y_t = C_t . h_t   (exact, causal).
+    """h_t = exp(dt_t A) h_{t-1} + dt_t B_t u_t,  y_t = C_t . h_t
 
-    Within each chunk the recurrence is solved in closed form with cumulative sums of the
-    log-decay; the state is carried from chunk to chunk. Chunks keep exp() in a safe range.
-    Shapes: u, dt (b, L, d); A (d, n); B, C (b, L, n).
+    Each chunk is solved in closed form from the cumulative log-decay, and the state is carried to the next; short
+    chunks keep exp() in range. Shapes: u, dt (b, length, d); A (d, n); B, C (b, length, n).
     """
     b, length, d = u.shape
     h = u.new_zeros(b, d, A.shape[1])
@@ -189,8 +171,8 @@ def selective_scan(u, dt, A, B, C, chunk: int = 16):
     for s in range(0, length, chunk):
         dt_c, u_c = dt[:, s : s + chunk], u[:, s : s + chunk]
         B_c, C_c = B[:, s : s + chunk], C[:, s : s + chunk]
-        log_decay = torch.cumsum(dt_c[..., None] * A, dim=1)  # (b, l, d, n), <= 0
-        drive = (dt_c * u_c)[..., None] * B_c[:, :, None, :]  # (b, l, d, n)
+        log_decay = torch.cumsum(dt_c[..., None] * A, dim=1)  # (b, l, d, n)
+        drive = (dt_c * u_c)[..., None] * B_c[:, :, None, :]
         # h_t = exp(L_t) h_0 + sum_{s<=t} exp(L_t - L_s) drive_s
         weights = torch.exp(log_decay[:, :, None] - log_decay[:, None, :])  # (b, t, s, d, n)
         mask = torch.tril(torch.ones(log_decay.shape[1], log_decay.shape[1], dtype=torch.bool, device=u.device))

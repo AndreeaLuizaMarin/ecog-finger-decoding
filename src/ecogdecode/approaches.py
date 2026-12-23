@@ -1,19 +1,16 @@
-"""Every decoding approach behind one interface, run under one protocol.
+"""Every approach under one protocol.
 
-    results = run("lstm", preps, datas)      # {subject: [RunResult for each seed]}
-
-Protocol (``config.Protocol``), identical for all approaches:
-1. features, scalers and the artefact rule are fitted on the training rows only;
-2. settings (penalties, history, electrodes, epochs) are chosen on the validation block;
-3. the chosen model is retrained on the whole training segment (``refit``);
-4. networks are trained with several seeds; each seed's model is scored on its own (no averaging).
+1. Scalers and the artefact rule are fitted on training rows only.
+2. Settings (penalties, history, electrodes, epochs, output smoothing) are chosen on the validation block.
+3. The chosen model is refitted on the whole training segment.
+4. Networks are trained with several seeds, and each model is scored on its own.
 """
 
 from __future__ import annotations
 
 import copy
 from collections.abc import Callable
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 
 import numpy as np
 import torch
@@ -52,114 +49,61 @@ class Approach:
     key: str
     number: str
     label: str
-    family: str  # "competition", "classical", "deep", "new"
-    trainer: str  # "closed_form", "network" or "pretrained"
-    streamable: bool = False  # has a single-step form exported to ONNX for live replay
-    train_cfg: TrainConfig = field(default_factory=TrainConfig)
-    electrodes: dict[int, int] | None = None  # per subject: use only this many electrodes, those most related to
-    # movement in the training rows (pipeline.top_electrodes); the numbers were chosen on validation
+    family: str  # "competition", "classical", "deep" or "new"
+    trainer: str  # "closed_form", "network", "pretrained" or "fingerflex"
+    train_cfg: TrainConfig = TrainConfig()
+    electrodes: dict[int, int] | None = None  # number of electrodes kept per patient (all by default)
+    streamable: bool = False  # replayed through ONNX by run_benchmark.py --streaming
+
+    @property
+    def name(self) -> str:
+        return f"{self.number} {self.label}"
 
 
-# The LSTM recipe chosen in the validation study (scripts/explore_validation.py): data augmentation on top of the
-# default training settings. Gain jitter 0.5 scored 0.005 higher on validation than 0.3, within seed noise and with
-# a larger seed-to-seed spread, so the milder setting was kept.
-TUNED_LSTM = TrainConfig(gain_jitter=0.3, feature_noise=0.3)
-# Round 5 of the validation study: approach 5 on the k electrodes most related to movement in the training rows,
-# k from {4, 8, 16, 24, 32, 48, all} chosen per patient on validation.
-ELECTRODES_5B = {1: 32, 2: 8, 3: 32}
+TUNED_LSTM = TrainConfig(gain_jitter=0.3, feature_noise=0.3)  # chosen on validation (scripts/explore_validation.py)
+ELECTRODES_5B = {1: 32, 2: 8, 3: 32}  # chosen per patient on validation
 
 APPROACHES: dict[str, Approach] = {
     a.key: a
     for a in [
-        Approach(
-            "liang_bougrain",
-            "1",
-            "Liang & Bougrain, 2008 winner (live re-implementation)",
-            "competition",
-            "closed_form",
-        ),
-        Approach(
-            "switching_linear",
-            "2",
-            "Flamary & Rakotomamonjy, 2nd place (live re-implementation)",
-            "competition",
-            "closed_form",
-        ),
-        Approach("wiener", "3", "Wiener filter (lagged ridge regression)", "classical", "closed_form"),
+        Approach("liang_bougrain", "1", "Liang and Bougrain, 2008 winner", "competition", "closed_form"),
+        Approach("switching_linear", "2", "Flamary and Rakotomamonjy, second place", "competition", "closed_form"),
+        Approach("wiener", "3", "Wiener filter", "classical", "closed_form"),
         Approach("kalman", "4", "Kalman filter", "classical", "closed_form"),
-        Approach(
-            "lstm",
-            "5",
-            "LSTM (256 units, dropout 0.4, augmentation; tuned on validation)",
-            "deep",
-            "network",
-            streamable=True,
-            train_cfg=TUNED_LSTM,
-        ),
-        Approach(
-            "lstm_selected",
-            "5b",
-            "LSTM on the most movement-related electrodes (number chosen per patient)",
-            "deep",
-            "network",
-            train_cfg=TUNED_LSTM,
-            electrodes=ELECTRODES_5B,
-        ),
+        Approach("lstm", "5", "LSTM, all electrodes", "deep", "network", TUNED_LSTM, streamable=True),
+        Approach("lstm_selected", "5b", "LSTM, selected electrodes", "deep", "network", TUNED_LSTM, ELECTRODES_5B),
         Approach("s4d", "6", "S4D state-space model", "deep", "network", streamable=True),
-        Approach("mamba", "7", "Mamba (selective state space)", "deep", "network"),
-        Approach("neural_ode", "8", "Neural ODE (continuous-time dynamics)", "deep", "network"),
-        Approach("tcn", "8b", "Causal temporal convolutional network (TCN)", "deep", "network"),
-        Approach("gated_lfp", "9", "LFP-gated decoder (gate: LMP, mu, beta)", "new", "network", streamable=True),
-        Approach("gated_all", "9b", "LFP-gated decoder, ablation: gate sees all bands", "new", "network"),
-        Approach("gated_transient", "10", "Transient-gated decoder (Dekleva-inspired)", "new", "network"),
-        Approach("pretrained_lstm", "11", "Contrastive pretraining + fine-tuned LSTM", "new", "pretrained"),
-        Approach(
-            "multipatient_lstm", "11b", "Multi-patient supervised pretraining + fine-tuned LSTM", "new", "pretrained"
-        ),
-        Approach("manifold_pca", "12", "Manifold-gated decoder, PCA manifold", "new", "network", train_cfg=TUNED_LSTM),
-        Approach(
-            "manifold_contrastive",
-            "13",
-            "Manifold-gated decoder, CEBRA-style manifold",
-            "new",
-            "network",
-            train_cfg=TUNED_LSTM,
-        ),
-        Approach("fingerflex", "14", "FingerFlex (Lomtev et al., 2023), made causal", "deep", "fingerflex"),
-        Approach(
-            "possm",
-            "15",
-            "POSSM-style electrode-token decoder (after Ryoo et al., 2025)",
-            "new",
-            "network",
-            streamable=True,
-            train_cfg=TUNED_LSTM,
-        ),
+        Approach("mamba", "7", "Mamba", "deep", "network"),
+        Approach("neural_ode", "8", "Neural ODE", "deep", "network"),
+        Approach("tcn", "8b", "Causal temporal convolutional network", "deep", "network"),
+        Approach("gated_lfp", "9", "LFP-gated decoder", "new", "network", streamable=True),
+        Approach("gated_all", "9b", "LFP-gated decoder, gate sees all bands", "new", "network"),
+        Approach("gated_transient", "10", "Transient-gated decoder", "new", "network"),
+        Approach("pretrained_lstm", "11", "Contrastive pretraining, fine-tuned LSTM", "new", "pretrained"),
+        Approach("multipatient_lstm", "11b", "Multi-patient pretraining, fine-tuned LSTM", "new", "pretrained"),
+        Approach("manifold_pca", "12", "Manifold-gated decoder, PCA", "new", "network", TUNED_LSTM),
+        Approach("manifold_contrastive", "13", "Manifold-gated decoder, CEBRA-style", "new", "network", TUNED_LSTM),
+        Approach("fingerflex", "14", "FingerFlex, made causal", "deep", "fingerflex"),
+        Approach("possm", "15", "POSSM-style decoder", "new", "network", TUNED_LSTM, streamable=True),
     ]
 }
 
 
 @dataclass
 class RunResult:
-    pred: np.ndarray  # (n_steps, 5) predictions over the whole recording, in flexion units
-    val_score: float  # score on the validation block before the final refit (used for ranking)
+    pred: np.ndarray  # (steps, 5), flexion over the whole recording
+    val_score: float  # on the validation block, before the refit
     selected: dict  # the settings chosen on validation
     model: object = None
-    x: np.ndarray | None = None  # standardised features the final model was run on
+    x: np.ndarray | None = None  # the inputs of the final model
     x_scaler: Standardiser | None = None
-
-
-# ----------------------------------------------------------------------------- closed-form approaches
-def _smoothing(val_pred: np.ndarray, val_true: np.ndarray, protocol: Protocol) -> tuple[float, float]:
-    return choose_smoothing(val_pred, val_true, protocol.smoothing_ms)
 
 
 def _wiener(prep: Prepared, data: SubjectData, protocol: Protocol) -> RunResult:
     sc = standardise(prep, prep.fit_rows)
-    best, _, val_pred = select_ridge(
-        sc.x, sc.y, prep.fit_rows, prep.val_rows, (10, 15, 20, 25), np.logspace(2, 6.5, 10), score
-    )
-    tau, val_score = _smoothing(val_pred, sc.y[prep.val_rows], protocol)
+    alphas = np.logspace(2, 6.5, 10)
+    best, val_pred = select_ridge(sc.x, sc.y, prep.fit_rows, prep.val_rows, (10, 15, 20, 25), alphas)
+    tau, val_score = choose_smoothing(val_pred, sc.y[prep.val_rows], protocol.smoothing_ms)
     sc = standardise(prep, prep.train_rows)
     model = LaggedRidge(best["n_lags"], best["alpha"]).fit(sc.x, sc.y, prep.train_rows)
     pred = sc.y_scaler.inverse_transform(causal_ema(model.predict(sc.x), tau))
@@ -168,58 +112,59 @@ def _wiener(prep: Prepared, data: SubjectData, protocol: Protocol) -> RunResult:
 
 def _kalman(prep: Prepared, data: SubjectData, protocol: Protocol) -> RunResult:
     sc = standardise(prep, prep.fit_rows)
-    grid, preds = [], {}
+    y_val = sc.y[prep.val_rows]
+    preds = {}
     for k in (8, 16, 32, 64):
         kf = KalmanDecoder(k).fit(sc.x[prep.fit_rows], sc.y[prep.fit_rows])
         preds[k] = kf.predict(sc.x[: prep.val_rows.stop])[prep.val_rows]
-        grid.append({"n_components": k, "val_score": score(preds[k], sc.y[prep.val_rows])})
-    best = max(grid, key=lambda g: g["val_score"])
-    tau, val_score = _smoothing(preds[best["n_components"]], sc.y[prep.val_rows], protocol)
+    k = max(preds, key=lambda k: score(preds[k], y_val))
+    tau, val_score = choose_smoothing(preds[k], y_val, protocol.smoothing_ms)
     sc = standardise(prep, prep.train_rows)
-    model = KalmanDecoder(best["n_components"]).fit(sc.x[prep.train_rows], sc.y[prep.train_rows])
+    model = KalmanDecoder(k).fit(sc.x[prep.train_rows], sc.y[prep.train_rows])
     pred = sc.y_scaler.inverse_transform(causal_ema(model.predict(sc.x), tau))
-    return RunResult(pred, val_score, {**best, "smooth_ms": tau, "val_score": val_score}, model, sc.x, sc.x_scaler)
+    selected = {"n_components": k, "smooth_ms": tau, "val_score": val_score}
+    return RunResult(pred, val_score, selected, model, sc.x, sc.x_scaler)
 
 
-def _liang_features(data: SubjectData, prep: Prepared, rows: slice) -> np.ndarray:
-    """Standardised amplitude modulation (mean squared signal per 40 ms) with the artefact rule applied."""
-    log_am, ends = extract_features(data.ecog, LIANG_FEATURES)
-    assert np.array_equal(ends, prep.ends)
+def _liang_features(data: SubjectData, rows: slice) -> np.ndarray:
+    """Standardised power per 40 ms window; the artefact rule is applied to its logarithm, as for the other decoders."""
+    log_am, _ = extract_features(data.ecog, LIANG_FEATURES)
+    npc = LIANG_FEATURES.n_per_channel
+    _, bad = mask_artefact_channels(Standardiser().fit(log_am[rows]).transform(log_am), npc, LIANG_FEATURES.artefact_z)
     am = np.exp(log_am)
-    _, bad = mask_artefact_channels(
-        Standardiser().fit(log_am[rows]).transform(log_am), LIANG_FEATURES.n_per_channel, LIANG_FEATURES.artefact_z
-    )
-    am = Standardiser().fit(am[rows]).transform(am).reshape(len(am), -1, LIANG_FEATURES.n_per_channel)
+    am = Standardiser().fit(am[rows]).transform(am).reshape(len(am), -1, npc)
     am[bad] = 0.0
     return am.reshape(len(am), -1)
 
 
 def _liang_bougrain(prep: Prepared, data: SubjectData, protocol: Protocol) -> RunResult:
-    am = _liang_features(data, prep, prep.fit_rows)
-    ys = Standardiser().fit(prep.y[prep.fit_rows])
-    y = ys.transform(np.nan_to_num(prep.y))
+    def inputs(rows: slice) -> tuple[np.ndarray, np.ndarray, Standardiser]:
+        ys = Standardiser().fit(prep.y[rows])
+        return _liang_features(data, rows), ys.transform(np.nan_to_num(prep.y)), ys
+
+    am, y, _ = inputs(prep.fit_rows)
     model = LiangBougrainDecoder().select(am, y, prep.fit_rows).fit(am, y, prep.fit_rows)
-    tau, val_score = _smoothing(model.predict(am[: prep.val_rows.stop])[prep.val_rows], y[prep.val_rows], protocol)
-    selected = {"pairs_per_finger": [list(map(int, p)) for p in model.pairs_], "smooth_ms": tau, "val_score": val_score}
-    # final model: same selected electrode-band pairs, refitted on the whole training segment
-    am = _liang_features(data, prep, prep.train_rows)
-    ys = Standardiser().fit(prep.y[prep.train_rows])
-    y = ys.transform(np.nan_to_num(prep.y))
+    val_pred = model.predict(am[: prep.val_rows.stop])[prep.val_rows]
+    tau, val_score = choose_smoothing(val_pred, y[prep.val_rows], protocol.smoothing_ms)
+    am, y, ys = inputs(prep.train_rows)
     model.fit(am, y, prep.train_rows)
-    return RunResult(ys.inverse_transform(causal_ema(model.predict(am), tau)), val_score, selected, model, am)
+    pred = ys.inverse_transform(causal_ema(model.predict(am), tau))
+    selected = {"pairs_per_finger": [list(map(int, p)) for p in model.pairs_], "smooth_ms": tau, "val_score": val_score}
+    return RunResult(pred, val_score, selected, model, am)
 
 
 def _switching_linear(prep: Prepared, data: SubjectData, protocol: Protocol) -> RunResult:
     npc = prep.cfg.n_per_channel
     sc = standardise(prep, prep.fit_rows)
-    lmp = sc.x.reshape(len(sc.x), -1, npc)[..., 0]  # local motor potential per electrode
-    best, _, val_pred = select_switching(sc.x, lmp, sc.y, prep.fit_rows, prep.val_rows, npc)
-    tau, val_score = _smoothing(val_pred, sc.y[prep.val_rows], protocol)
+    lmp = sc.x[:, ::npc]  # the local motor potential is the first feature of every electrode
+    best, val_pred = select_switching(sc.x, lmp, sc.y, prep.fit_rows, prep.val_rows, npc)
+    tau, val_score = choose_smoothing(val_pred, sc.y[prep.val_rows], protocol.smoothing_ms)
     sc = standardise(prep, prep.train_rows)
-    lmp = sc.x.reshape(len(sc.x), -1, npc)[..., 0]
+    lmp = sc.x[:, ::npc]
     states = finger_states(sc.y, prep.train_rows)
     model = SwitchingLinearDecoder(npc, best["n_keep"], best["C"], best["alpha"])
-    model.fit(sc.x, lmp, sc.y, states, prep.train_rows, model.channel_ranking(sc.x, states, prep.train_rows))
+    ranking = model.channel_ranking(sc.x, states, prep.train_rows)
+    model.fit(sc.x, lmp, sc.y, states, prep.train_rows, ranking)
     pred = sc.y_scaler.inverse_transform(causal_ema(model.predict(sc.x, lmp), tau))
     return RunResult(pred, val_score, {**best, "smooth_ms": tau, "val_score": val_score}, model, sc.x, sc.x_scaler)
 
@@ -231,32 +176,20 @@ CLOSED_FORM: dict[str, Callable[[Prepared, SubjectData, Protocol], RunResult]] =
     "kalman": _kalman,
 }
 
-
-# ----------------------------------------------------------------------------- networks
-# builders receive the training rows (features, standardised targets), the features per electrode and the seed
+# Each builder gets the training features and flexion, the number of features per electrode and the seed.
 NETWORKS: dict[str, Callable[[np.ndarray, np.ndarray, int, int], torch.nn.Module]] = {
     "lstm": lambda x, y, npc, seed: LSTMDecoder(x.shape[1], hidden=256, dropout=0.4),
     "lstm_selected": lambda x, y, npc, seed: LSTMDecoder(x.shape[1], hidden=256, dropout=0.4),
-    "lstm128": lambda x, y, npc, seed: LSTMDecoder(x.shape[1]),  # the untuned reference of the validation study
     "s4d": lambda x, y, npc, seed: S4DDecoder(x.shape[1]),
     "mamba": lambda x, y, npc, seed: MambaDecoder(x.shape[1]),
     "neural_ode": lambda x, y, npc, seed: ODEDecoder(x.shape[1]),
     "tcn": lambda x, y, npc, seed: TCNDecoder(x.shape[1]),
-    "possm": lambda x, y, npc, seed: POSSMDecoder(x.shape[1], npc),
     "gated_lfp": lambda x, y, npc, seed: StateGatedDecoder(x.shape[1], npc, gate_features="slow"),
     "gated_all": lambda x, y, npc, seed: StateGatedDecoder(x.shape[1], npc, gate_features="all"),
     "gated_transient": lambda x, y, npc, seed: TransientGatedDecoder.from_training_data(x, npc),
-    "manifold_pca": lambda x, y, npc, seed: build_manifold_gated("pca", x, y, seed=seed, backbone="lstm", dropout=0.4),
-    "manifold_contrastive": lambda x, y, npc, seed: build_manifold_gated(
-        "contrastive", x, y, seed=seed, backbone="lstm", dropout=0.4
-    ),
-    # variants compared in the validation study
-    "manifold_pca_leaky": lambda x, y, npc, seed: build_manifold_gated("pca", x, y, seed=seed),
-    "manifold_contrastive_leaky": lambda x, y, npc, seed: build_manifold_gated("contrastive", x, y, seed=seed),
-    "manifold_pca_lstm": lambda x, y, npc, seed: build_manifold_gated("pca", x, y, seed=seed, backbone="lstm"),
-    "manifold_contrastive_lstm": lambda x, y, npc, seed: build_manifold_gated(
-        "contrastive", x, y, seed=seed, backbone="lstm"
-    ),
+    "manifold_pca": lambda x, y, npc, seed: build_manifold_gated("pca", x, y, seed=seed),
+    "manifold_contrastive": lambda x, y, npc, seed: build_manifold_gated("contrastive", x, y, seed=seed),
+    "possm": lambda x, y, npc, seed: POSSMDecoder(x.shape[1], npc),
 }
 
 
@@ -269,29 +202,29 @@ def run_network(
     train_cfg: TrainConfig | None = None,
     electrodes: int | None = None,
 ) -> RunResult:
-    """Early stopping on validation, choice of output smoothing on validation, then (``protocol.refit``)
-    retraining from the same initial weights for the chosen number of epochs on the whole training segment.
-    ``electrodes`` keeps that many electrodes (approach 5b's rule) instead of the approach's per-patient count."""
-    approach = APPROACHES.get(key, Approach(key, "", "", "", ""))
+    """Train one network: early stopping and output smoothing on validation, then a refit from the same initial weights
+    for the chosen number of epochs.
+
+    ``model``, ``train_cfg`` and ``electrodes`` (how many to keep) replace the approach's own.
+    """
+    approach = APPROACHES[key]
     cfg = replace(train_cfg or approach.train_cfg, seed=seed)
     n_keep = electrodes or (approach.electrodes or {}).get(prep.subject)
     full = prep
-    if n_keep:  # electrodes chosen on the fit rows for model selection
+    if n_keep:
         prep = keep_electrodes(full, top_electrodes(full, full.fit_rows, n_keep))
     npc = prep.cfg.n_per_channel
-    adapt = protocol.adaptive_norm_s * 1000 / prep.cfg.hop  # seconds -> steps
     torch.manual_seed(seed)
-    sc = standardise(prep, prep.fit_rows, adapt)
+    sc = standardise(prep, prep.fit_rows)
     if model is None:
         model = NETWORKS[key](sc.x[prep.fit_rows], sc.y[prep.fit_rows], npc, seed)
     initial = copy.deepcopy(model)
-    history = train_sequence_model(model, sc.x, sc.y, prep.fit_rows, prep.val_rows, score, cfg, n_per_channel=npc)
-    best = history[-1] if cfg.schedule == "cosine" else max(history, key=lambda h: h.get("val_score", -np.inf))
-    ctx = max(prep.val_rows.start - cfg.val_context, 0)
-    val_pred = predict_sequence(model, sc.x[ctx : prep.val_rows.stop])
-    tau, val_score = choose_smoothing(
-        val_pred, sc.y[prep.val_rows], protocol.smoothing_ms, context=prep.val_rows.start - ctx
-    )
+    history = train_sequence_model(model, sc.x, sc.y, prep.fit_rows, prep.val_rows, cfg, npc)
+    best = max(history, key=lambda h: h["val_score"])
+    start = max(prep.val_rows.start - cfg.val_context, 0)
+    val_pred = predict_sequence(model, sc.x[start : prep.val_rows.stop])
+    context = prep.val_rows.start - start
+    tau, val_score = choose_smoothing(val_pred, sc.y[prep.val_rows], protocol.smoothing_ms, context)
     selected = {
         "epochs": best["epoch"] + 1,
         "smooth_ms": tau,
@@ -300,17 +233,15 @@ def run_network(
         "seed": seed,
     }
     if protocol.refit:
-        if n_keep:  # re-chosen on the whole training segment, like every other refitted quantity
-            electrodes = top_electrodes(full, full.train_rows, n_keep)
-            prep = keep_electrodes(full, electrodes)
-            selected["electrodes"] = electrodes.tolist()
-        sc = standardise(prep, prep.train_rows, adapt)
+        if n_keep:
+            kept = top_electrodes(full, full.train_rows, n_keep)
+            prep = keep_electrodes(full, kept)
+            selected["electrodes"] = kept.tolist()
+        sc = standardise(prep, prep.train_rows)
         model = initial
-        if hasattr(model, "refit_to"):
+        if hasattr(model, "refit_to"):  # projections fitted on the training data
             model.refit_to(sc.x[prep.train_rows], sc.y[prep.train_rows], seed=seed)
-        train_sequence_model(
-            model, sc.x, sc.y, prep.train_rows, None, score, cfg, epochs=best["epoch"] + 1, n_per_channel=npc
-        )
+        train_sequence_model(model, sc.x, sc.y, prep.train_rows, None, cfg, npc, epochs=best["epoch"] + 1)
     pred = sc.y_scaler.inverse_transform(causal_ema(predict_sequence(model, sc.x), tau))
     return RunResult(pred, val_score, selected, model, sc.x, sc.x_scaler)
 
@@ -323,25 +254,16 @@ def run_pretrained(
     train_cfg: TrainConfig | None = None,
     supervised: bool = False,
 ) -> dict[int, RunResult]:
-    """Pretraining on every subject's fit rows, then per-subject fine-tuning.
-
-    ``supervised=False``: contrastive, without labels (approach 11). ``supervised=True``: multi-patient
-    training with labels, one shared core and per-patient input/output layers (approach 11b)."""
+    """Pretrain on every patient's fit rows, without labels (approach 11) or with them (11b), then fine-tune on each."""
     scaled = {s: standardise(p, p.fit_rows) for s, p in preps.items()}
     rows = {s: p.fit_rows for s, p in preps.items()}
+    xs, ys = {s: v.x for s, v in scaled.items()}, {s: v.y for s, v in scaled.items()}
     if supervised:
-        decoders = pretrain_supervised(
-            {s: v.x for s, v in scaled.items()}, {s: v.y for s, v in scaled.items()}, rows, seed=seed, steps=steps
-        )
-        losses = [float("nan"), float("nan")]
+        decoders = pretrain_supervised(xs, ys, rows, seed=seed, steps=steps)
     else:
-        decoders, losses = pretrain_contrastive({s: v.x for s, v in scaled.items()}, rows, seed=seed, steps=steps)
-    out = {}
-    for s, prep in preps.items():
-        res = run_network(prep, "lstm", seed, protocol, model=decoders[s], train_cfg=train_cfg or TrainConfig())
-        res.selected["pretrain_loss_first_last"] = [losses[0], losses[-1]]
-        out[s] = res
-    return out
+        decoders = pretrain_contrastive(xs, rows, seed=seed, steps=steps)
+    cfg = train_cfg or TrainConfig()
+    return {s: run_network(p, "lstm", seed, protocol, model=decoders[s], train_cfg=cfg) for s, p in preps.items()}
 
 
 def run_fingerflex(
@@ -351,53 +273,45 @@ def run_fingerflex(
     protocol: Protocol = DEFAULT_PROTOCOL,
     cfg: ff.FingerFlexConfig | None = None,
 ) -> RunResult:
-    """Approach 14: FingerFlex made causal (``fingerflex.py``), under the shared protocol.
+    """Approach 14: FingerFlex made causal, with its own features and training.
 
-    Its own features and training (every 2.56 s window at stride 1, 20 epochs, Adam, half MSE + half cosine
-    distance), the epoch with the best validation score kept, a causal output smoother chosen on validation, then a
-    refit on the whole training segment from the same initial weights for that many epochs. The 100 Hz output is
-    read at the end of every 40 ms step (the latest output available then) and held, like every other decoder."""
+    The epoch and the output smoother are chosen on validation, followed by a refit. The network runs at 100 Hz, and
+    each 40 ms step reads its latest output.
+    """
     cfg = replace(cfg or ff.FingerFlexConfig(), seed=seed)
-    ends100 = prep.ends // ff.DECIM  # 100 Hz sample of each step's end: its output uses ECoG up to that sample
+    at_step = prep.ends // ff.DECIM  # the 100 Hz sample of each step
+    y_100hz = ff.glove_100hz(data.train_flex)
 
-    def rows100(rows: slice) -> slice:
-        return slice(int(ends100[rows.start]), int(ends100[rows.stop - 1]) + 1)
+    def inputs(rows: slice) -> tuple[np.ndarray, np.ndarray, slice, np.ndarray, np.ndarray]:
+        """Features and flexion at 100 Hz, scaled with the statistics of ``rows`` (steps), and those rows at 100 Hz."""
+        fast = slice(int(at_step[rows.start]), int(at_step[rows.stop - 1]) + 1)
+        x = ff.recording_features(data.ecog, offline=False, stats_end=fast.stop * ff.DECIM)
+        lo, hi = y_100hz[fast].min(0), y_100hz[fast].max(0)
+        y = ((y_100hz - lo) / (hi - lo)).astype(np.float32)
+        return ff.RobustScaler().fit(x[fast]).transform(x), y, fast, lo, hi
 
-    y100 = ff.glove_100hz(data.train_flex)
+    def predict_steps(model: torch.nn.Module, x: np.ndarray) -> np.ndarray:
+        out = ff.predict(model, x)
+        return out[np.minimum(at_step, len(out) - 1)]
 
-    def scaled(rows: slice) -> tuple[np.ndarray, np.ndarray, tuple[np.ndarray, np.ndarray]]:
-        """Features normalised with statistics of the ECoG up to the end of ``rows`` (training data only), robust
-        scaler and finger min-max scaling fitted on ``rows``."""
-        x = ff.recording_features(data.ecog, offline=False, stats_end=int(rows.stop) * ff.DECIM)
-        x = ff.RobustScaler().fit(x[rows]).transform(x)
-        lo, hi = y100[rows].min(0), y100[rows].max(0)
-        return x, ((y100 - lo) / (hi - lo)).astype(np.float32), (lo, hi)
-
-    def to_steps(out100: np.ndarray) -> np.ndarray:
-        return out100[np.minimum(ends100, len(out100) - 1)]
-
-    fit = rows100(prep.fit_rows)
-    x, y, _ = scaled(fit)
+    x, y, fit, _, _ = inputs(prep.fit_rows)
     torch.manual_seed(seed)
     model = ff.FingerFlexNet(x.shape[1], causal=True, dropout=cfg.dropout)
     initial = copy.deepcopy(model)
+    y_val = prep.y[prep.val_rows]
     best: dict = {"val_score": -np.inf}
 
-    def on_epoch(epoch: int, m: torch.nn.Module) -> dict:
-        steps = to_steps(ff.predict(m, x))
-        val = float(score(steps[prep.val_rows], prep.y[prep.val_rows]))
+    def on_epoch(epoch: int, model: torch.nn.Module) -> dict:
+        pred = predict_steps(model, x)
+        val = score(pred[prep.val_rows], y_val)
         if val > best["val_score"]:
-            best.update(val_score=val, epoch=epoch, steps=steps)
+            best.update(val_score=val, epoch=epoch, pred=pred)
         return {"val_score": val, "stop": epoch - best["epoch"] >= cfg.patience}
 
     history = ff.train(model, x, y, fit, cfg, cfg.max_epochs, on_epoch)
-    ctx = max(prep.val_rows.start - TrainConfig().val_context, 0)
-    tau, val_score = choose_smoothing(
-        best["steps"][ctx : prep.val_rows.stop],
-        prep.y[prep.val_rows],
-        protocol.smoothing_ms,
-        context=prep.val_rows.start - ctx,
-    )
+    start = max(prep.val_rows.start - TrainConfig().val_context, 0)
+    context = prep.val_rows.start - start
+    tau, val_score = choose_smoothing(best["pred"][start : prep.val_rows.stop], y_val, protocol.smoothing_ms, context)
     selected = {
         "epochs": best["epoch"] + 1,
         "smooth_ms": tau,
@@ -406,29 +320,25 @@ def run_fingerflex(
         "seed": seed,
         "val_by_epoch": [h["val_score"] for h in history],
     }
-    del x, y
-    train = rows100(prep.train_rows)
-    x, y, (lo, hi) = scaled(train)
-    model = initial
-    ff.train(model, x, y, train, cfg, best["epoch"] + 1)
-    pred = causal_ema(to_steps(ff.predict(model, x)) * (hi - lo) + lo, tau)
+    del x, y  # about 0.6 GB
+    x, y, train, lo, hi = inputs(prep.train_rows)
+    ff.train(initial, x, y, train, cfg, best["epoch"] + 1)
+    pred = causal_ema(predict_steps(initial, x) * (hi - lo) + lo, tau)
     return RunResult(pred, val_score, selected)
 
 
-# ----------------------------------------------------------------------------- entry point
 def run(
     key: str, preps: dict[int, Prepared], datas: dict[int, SubjectData], protocol: Protocol = DEFAULT_PROTOCOL
 ) -> dict[int, list[RunResult]]:
-    """Run one approach on every subject. Closed-form approaches are deterministic (one result);
-    networks give one result per seed."""
-    approach = APPROACHES[key]
-    if approach.trainer == "closed_form":
+    """Run one approach on every patient: one result per seed for networks, a single one for closed-form models."""
+    trainer = APPROACHES[key].trainer
+    if trainer == "closed_form":
         return {s: [CLOSED_FORM[key](p, datas[s], protocol)] for s, p in preps.items()}
     results: dict[int, list[RunResult]] = {s: [] for s in preps}
     for seed in protocol.seeds:
-        if approach.trainer == "pretrained":
+        if trainer == "pretrained":
             per_subject = run_pretrained(preps, seed, protocol, supervised=key == "multipatient_lstm")
-        elif approach.trainer == "fingerflex":
+        elif trainer == "fingerflex":
             per_subject = {s: run_fingerflex(p, datas[s], seed, protocol) for s, p in preps.items()}
         else:
             per_subject = {s: run_network(p, key, seed, protocol) for s, p in preps.items()}

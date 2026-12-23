@@ -1,14 +1,6 @@
-"""Self-supervised contrastive pretraining across subjects, then subject-specific fine-tuning.
+"""Pretraining of one recurrent core on several patients, before fine-tuning on each.
 
-Idea (in the spirit of CEBRA's time-contrastive learning): without any finger labels, train
-a shared recurrent encoder so that neural states a few tens of milliseconds apart map to
-nearby points in an embedding, and states far apart in time map apart (InfoNCE loss).
-Each subject has its own input layer (electrode count and placement differ between
-patients); the recurrent core is shared and so sees the data of all subjects. The
-pretrained network is then fine-tuned on each subject's labelled training data exactly
-like the LSTM trained from scratch, so the comparison isolates the effect of pretraining.
-
-Only the training segments are used for pretraining; the test segments are never seen.
+Electrode grids differ between patients, so each has its own input and output layers around the shared LSTM.
 """
 
 from __future__ import annotations
@@ -23,14 +15,30 @@ from torch import nn
 from .models.recurrent import LSTMDecoder
 
 
+def _shared_core(xs: dict[int, np.ndarray], hidden: int) -> dict[int, LSTMDecoder]:
+    """One decoder per patient, all with the same LSTM."""
+    decoders = {s: LSTMDecoder(x.shape[1], hidden=hidden) for s, x in xs.items()}
+    core = next(iter(decoders.values())).rnn
+    for dec in decoders.values():
+        dec.rnn = core
+    return decoders
+
+
+def _parameters(*modules: nn.Module) -> list[nn.Parameter]:
+    """Every parameter once, although the decoders share their LSTM."""
+    return list({id(p): p for m in modules for p in m.parameters()}.values())
+
+
+def _separate(decoders: dict[int, LSTMDecoder]) -> dict[int, LSTMDecoder]:
+    """Give every patient its own copy of the LSTM; copying the whole dict at once would keep it shared."""
+    return {s: copy.deepcopy(dec) for s, dec in decoders.items()}
+
+
 def info_nce_time(
     emb: torch.Tensor, gen: torch.Generator, n_anchors: int = 32, max_offset: int = 5, temperature: float = 0.1
 ) -> torch.Tensor:
-    """InfoNCE with temporal positives: the positive for (window b, time t) is (b, t + offset).
-
-    All other positives in the batch (other windows and other times) act as negatives.
-    ``emb`` is (batch, time, dim) and L2-normalised.
-    """
+    """InfoNCE on L2-normalised embeddings (batch, time, dim): a step and another 1 to ``max_offset`` steps later form a
+    pair, and the pairs of the other steps and windows are the negatives."""
     b, length, _ = emb.shape
     t = torch.randint(0, length - max_offset, (b, n_anchors), generator=gen)
     offset = torch.randint(1, max_offset + 1, (b, n_anchors), generator=gen)
@@ -49,40 +57,29 @@ def pretrain_contrastive(
     seq_len: int = 128,
     batch_size: int = 16,
     hidden: int = 128,
-    lr: float = 1e-3,
-) -> tuple[dict[int, LSTMDecoder], list[float]]:
-    """Pretrain one LSTM core shared by all subjects. Returns per-subject decoders (sharing the core)."""
+) -> dict[int, LSTMDecoder]:
+    """Pretrain without labels: states 40 to 200 ms apart should be close, others far apart."""
     torch.manual_seed(seed)
     gen = torch.Generator().manual_seed(seed)
     rng = np.random.default_rng(seed)
-    decoders = {s: LSTMDecoder(x.shape[1], hidden=hidden) for s, x in xs.items()}
-    shared = next(iter(decoders.values())).rnn
-    for dec in decoders.values():
-        dec.rnn = shared  # one recurrent core for every subject
+    decoders = _shared_core(xs, hidden)
     head = nn.Sequential(nn.Linear(hidden, 64), nn.GELU(), nn.Linear(64, 32))
-    params = {id(p): p for d in decoders.values() for p in d.parameters()}
-    params.update({id(p): p for p in head.parameters()})
-    opt = torch.optim.AdamW(params.values(), lr=lr, weight_decay=1e-2)
-    tensors = {s: torch.from_numpy(x) for s, x in xs.items()}
+    params = _parameters(*decoders.values(), head)
+    opt = torch.optim.AdamW(params, lr=1e-3, weight_decay=1e-2)
+    xt = {s: torch.from_numpy(x) for s, x in xs.items()}
     offsets = np.arange(seq_len)
-
-    losses = []
     for _ in range(steps):
         loss = 0.0
         for s, dec in decoders.items():
             dec.train()
             starts = rng.integers(fit_rows[s].start, fit_rows[s].stop - seq_len, size=batch_size)
-            xb = tensors[s][torch.from_numpy(starts[:, None] + offsets)]
-            h, _ = dec.rnn(dec.inp(xb))
+            h, _ = dec.rnn(dec.inp(xt[s][torch.from_numpy(starts[:, None] + offsets)]))
             loss = loss + info_nce_time(F.normalize(head(h), dim=-1), gen)
-        loss = loss / len(decoders)
         opt.zero_grad()
-        loss.backward()
-        nn.utils.clip_grad_norm_(list(params.values()), 1.0)
+        (loss / len(decoders)).backward()
+        nn.utils.clip_grad_norm_(params, 1.0)
         opt.step()
-        losses.append(loss.item())
-    # give every subject its own copy of the pretrained core before fine-tuning
-    return {s: copy.deepcopy(dec) for s, dec in decoders.items()}, losses
+    return _separate(decoders)
 
 
 def pretrain_supervised(
@@ -95,19 +92,13 @@ def pretrain_supervised(
     burn_in: int = 50,
     batch_size: int = 16,
     hidden: int = 128,
-    lr: float = 1e-3,
 ) -> dict[int, LSTMDecoder]:
-    """Multi-patient training: one LSTM core shared by all subjects, each with its own input and
-    output layers, trained on every subject's labelled fit rows. Returns per-subject decoders (each
-    with its own copy of the shared core) to be fine-tuned per subject."""
+    """Pretrain with every patient's labels."""
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
-    decoders = {s: LSTMDecoder(x.shape[1], hidden=hidden) for s, x in xs.items()}
-    shared = next(iter(decoders.values())).rnn
-    for dec in decoders.values():
-        dec.rnn = shared
-    params = {id(p): p for d in decoders.values() for p in d.parameters()}
-    opt = torch.optim.AdamW(params.values(), lr=lr, weight_decay=1e-2)
+    decoders = _shared_core(xs, hidden)
+    params = _parameters(*decoders.values())
+    opt = torch.optim.AdamW(params, lr=1e-3, weight_decay=1e-2)
     xt = {s: torch.from_numpy(x) for s, x in xs.items()}
     yt = {s: torch.from_numpy(y) for s, y in ys.items()}
     offsets = np.arange(seq_len)
@@ -118,9 +109,8 @@ def pretrain_supervised(
             starts = rng.integers(fit_rows[s].start, fit_rows[s].stop - seq_len, size=batch_size)
             idx = torch.from_numpy(starts[:, None] + offsets)
             loss = loss + F.mse_loss(dec(xt[s][idx])[:, burn_in:], yt[s][idx][:, burn_in:])
-        loss = loss / len(decoders)
         opt.zero_grad()
-        loss.backward()
-        nn.utils.clip_grad_norm_(list(params.values()), 1.0)
+        (loss / len(decoders)).backward()
+        nn.utils.clip_grad_norm_(params, 1.0)
         opt.step()
-    return {s: copy.deepcopy(dec) for s, dec in decoders.items()}
+    return _separate(decoders)

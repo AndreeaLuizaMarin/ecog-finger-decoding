@@ -1,4 +1,4 @@
-"""Causal temporal convolutional network (TCN): dilated convolutions that only look back in time."""
+"""Causal temporal convolutional network (TCN)."""
 
 from __future__ import annotations
 
@@ -10,9 +10,9 @@ from torch import nn
 class CausalConvBlock(nn.Module):
     def __init__(self, channels: int, kernel: int, dilation: int, dropout: float):
         super().__init__()
-        self.pad = (kernel - 1) * dilation  # left padding only: output t sees inputs <= t
+        self.pad = (kernel - 1) * dilation  # on the left only, so an output sees no later input
         self.conv = nn.Conv1d(channels, channels, kernel, dilation=dilation)
-        self.norm = nn.LayerNorm(channels)  # per time step; GroupNorm would pool over time and see the future
+        self.norm = nn.LayerNorm(channels)  # per time step; a GroupNorm would pool over time and see the future
         self.drop = nn.Dropout(dropout)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:  # (batch, channels, time)
@@ -22,7 +22,7 @@ class CausalConvBlock(nn.Module):
 
 
 class TCNDecoder(nn.Module):
-    """Dilations 1, 2, 4, 8, 16 with kernel 3: a receptive field of 63 steps (2.5 s)."""
+    """Kernel 3 with dilations 1 to 16: a receptive field of 63 steps (2.5 s)."""
 
     def __init__(
         self,

@@ -3,14 +3,13 @@
 import shutil
 import subprocess
 
-import matplotlib
+import numpy as np
+import pytest
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
 
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pytest  # noqa: E402
-
-from ecogdecode.handviz import HandArtist, HandGeometry, display_flexion, rest_baseline  # noqa: E402
+from ecogdecode import render
+from ecogdecode.handviz import RECORDED, HandArtist, HandGeometry, display_flexion, hand_axes, rest_baseline
 
 
 def _bumps(n: int, rng: np.random.Generator) -> np.ndarray:
@@ -46,25 +45,21 @@ def test_hand_geometry_and_drawing():
         assert len(geo.digits) == 5
         assert geo.silhouette().is_valid and geo.silhouette().area > 1.0
     assert HandGeometry(np.ones(5)).digits[0]["depth"] > HandGeometry(np.zeros(5)).digits[0]["depth"]
-    fig, ax = plt.subplots()
-    ax.set_xlim(-2.4, 2.4)
-    ax.set_ylim(-1.5, 3.2)
-    hand = HandArtist(ax, "#cccccc", "#333333", "#ffffff", ghost=True)
+    fig = Figure()
+    hand = HandArtist(hand_axes(fig, [0, 0, 1, 1]), RECORDED, ghost=True)
     hand.update(np.full(5, 0.5), ghost_flex=np.zeros(5))
-    fig.canvas.draw()
-    plt.close(fig)
+    FigureCanvasAgg(fig).draw()
 
 
 @pytest.mark.skipif(not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="needs ffmpeg and ffprobe")
 def test_render_without_fork_gives_every_frame(tmp_path, monkeypatch):
     """On Windows there is no "fork": frames are then drawn in this process, and none may be lost."""
-    from ecogdecode import render
 
     def build():
-        fig, ax = plt.subplots(figsize=(1.6, 0.9), dpi=100)
+        fig = Figure(figsize=(1.6, 0.9), dpi=100)
+        ax = fig.subplots()
         (line,) = ax.plot([], [])
-        ax.set_xlim(0, 1)
-        ax.set_ylim(-1, 1)
+        ax.set(xlim=(0, 1), ylim=(-1, 1))
 
         def update(i):
             x = np.linspace(0, 1, 20)
@@ -74,21 +69,6 @@ def test_render_without_fork_gives_every_frame(tmp_path, monkeypatch):
 
     monkeypatch.setattr(render.mp, "get_all_start_methods", lambda: ["spawn"])
     out = render.render_mp4(build, 12, tmp_path / "clip.mp4", jobs=2)
-    frames = subprocess.run(
-        [
-            "ffprobe",
-            "-v",
-            "error",
-            "-count_frames",
-            "-select_streams",
-            "v:0",
-            "-show_entries",
-            "stream=nb_read_frames",
-            "-of",
-            "csv=p=0",
-            str(out),
-        ],
-        capture_output=True,
-        text=True,
-    )
+    count = "ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0"
+    frames = subprocess.run([*count.split(), str(out)], capture_output=True, text=True)
     assert frames.stdout.strip() == "12"
